@@ -377,6 +377,7 @@ const BROKERS = [
   'wss://://hivemq.com',
   'wss://test.mosquitto.org:8081/mqtt'
 ];
+let roomSid = '';
 
 document.getElementById('btnCreateRoom').onclick = () => {
   unlockAudio();
@@ -385,7 +386,8 @@ document.getElementById('btnCreateRoom').onclick = () => {
   document.getElementById('displayRoomCode').textContent = 'Verbinde...';
   isHost = true; mySlot = 0;
   roomCode = String(Math.floor(1000 + Math.random() * 9000));
-  roomTopic = 'robamat/arena/v1/' + gameMode + '/' + roomCode;
+  roomSid = Math.random().toString(36).slice(2, 7);
+  roomTopic = 'robamat/arena/v2/' + gameMode + '/' + roomCode;
   const themes = getLobbyThemes();
   lobbyPlayers = [{ slot: 0, theme: themes[0] }];
   renderLobby();
@@ -398,20 +400,20 @@ document.getElementById('btnCreateRoom').onclick = () => {
       if (d.type === 'join') {
         const maxP = gameMode === 'coop' ? 2 : 4;
         const ex = lobbyPlayers.find(p => p.cid === cid);
-        if (ex) { mqttClient.pub(roomTopic + '/to/' + cid, JSON.stringify({ type: 'welcome', slot: ex.slot, mode: gameMode })); broadcastLobby(); return; }
+        if (ex) { mqttClient.pub(roomTopic + '/to/' + cid, JSON.stringify({ type: 'welcome', slot: ex.slot, mode: gameMode, sid: roomSid })); broadcastLobby(); return; }
         if (lobbyPlayers.length >= maxP || inMatch) { mqttClient.pub(roomTopic + '/to/' + cid, JSON.stringify({ type: 'full' })); return; }
         const slot = lobbyPlayers.length;
         lobbyPlayers.push({ slot: slot, theme: themes[slot], cid: cid });
-        mqttClient.pub(roomTopic + '/to/' + cid, JSON.stringify({ type: 'welcome', slot: slot, mode: gameMode }));
+        mqttClient.pub(roomTopic + '/to/' + cid, JSON.stringify({ type: 'welcome', slot: slot, mode: gameMode, sid: roomSid }));
         broadcastLobby();
         if (gameMode === 'pvp' && lobbyPlayers.length === 4) startPvpCountdown();
-      } else if (d.type === 'input') {
+      } else if (d.type === 'input' && d.sid === roomSid) {
         handleClientPacket(d.slot, d);
       }
     },
     () => {
       mqttClient.sub(roomTopic + '/client/#');
-      conns = [{ open: true, send: obj => mqttClient.pub(roomTopic + '/host', JSON.stringify(obj)) }];
+      conns = [{ open: true, send: obj => { obj.sid = roomSid; mqttClient.pub(roomTopic + '/host', JSON.stringify(obj)); } }];
       document.getElementById('displayRoomCode').textContent = roomCode;
     },
     () => { alert('Keine Verbindung zum Multiplayer-Broker möglich.'); cleanupNetwork(); showScreen('menuScreen'); }
@@ -426,8 +428,8 @@ document.getElementById('btnJoinRoom').onclick = () => {
   document.getElementById('lobbyRoomView').style.display = 'flex';
   document.getElementById('displayRoomCode').textContent = code;
   document.getElementById('lobbyPlayerList').innerHTML = '<div>Verbinde...</div>';
-  isHost = false; roomCode = code;
-  roomTopic = 'robamat/arena/v1/' + gameMode + '/' + code;
+  isHost = false; roomCode = code; roomSid = '';
+  roomTopic = 'robamat/arena/v2/' + gameMode + '/' + code;
   let joined = false;
 
   mqttClient = window.createMiniMqtt(
@@ -435,16 +437,16 @@ document.getElementById('btnJoinRoom').onclick = () => {
     (topic, msg) => {
       let d; try { d = JSON.parse(msg); } catch (e) { return; }
       if (d.type === 'full') { joined = true; alert('Raum voll oder läuft bereits!'); cleanupNetwork(); showScreen('menuScreen'); }
-      else if (d.type === 'welcome') { joined = true; mySlot = d.slot; gameMode = d.mode; }
-      else if (d.type === 'lobby') { joined = true; lobbyPlayers = d.players; document.getElementById('lobbyCountdown').textContent = d.countdown > 0 ? `Start in ${d.countdown}s...` : ''; renderLobby(); }
-      else if (d.t === 's' || d.type === 'state') { joined = true; applyStatePacket(d); }
-      else if (d.type === 'sfx') { if (d.sound === 'beep') playCapsuleBeep(d.step); else if (d.sound === 'boom') playExplosionSound(); else if (d.sound === 'defeat') playEnemyDefeatSound(); }
-      else if (d.type === 'end') handleEndPacket(d);
+      else if (d.type === 'welcome') { joined = true; mySlot = d.slot; gameMode = d.mode; roomSid = d.sid || ''; }
+      else if (d.type === 'lobby' && (!roomSid || d.sid === roomSid)) { joined = true; lobbyPlayers = d.players; document.getElementById('lobbyCountdown').textContent = d.countdown > 0 ? `Start in ${d.countdown}s...` : ''; renderLobby(); }
+      else if ((d.t === 's' || d.type === 'state') && (!roomSid || d.sid === roomSid)) { joined = true; applyStatePacket(d); }
+      else if (d.type === 'sfx' && (!roomSid || d.sid === roomSid)) { if (d.sound === 'beep') playCapsuleBeep(d.step); else if (d.sound === 'boom') playExplosionSound(); else if (d.sound === 'defeat') playEnemyDefeatSound(); }
+      else if (d.type === 'end' && (!roomSid || d.sid === roomSid)) handleEndPacket(d);
     },
     () => {
       mqttClient.sub(roomTopic + '/host');
       mqttClient.sub(roomTopic + '/to/' + myClientId);
-      hostConn = { open: true, send: obj => { obj.slot = mySlot; mqttClient.pub(roomTopic + '/client/' + myClientId, JSON.stringify(obj)); } };
+      hostConn = { open: true, send: obj => { obj.slot = mySlot; obj.sid = roomSid; mqttClient.pub(roomTopic + '/client/' + myClientId, JSON.stringify(obj)); } };
       mqttClient.pub(roomTopic + '/client/' + myClientId, JSON.stringify({ type: 'join' }));
       setTimeout(() => { if (!joined && !isHost) { alert('Raum ' + code + ' nicht gefunden!'); cleanupNetwork(); showScreen('menuScreen'); } }, 6000);
     },
@@ -453,12 +455,13 @@ document.getElementById('btnJoinRoom').onclick = () => {
 };
 
 document.getElementById('btnStartMatch').onclick = () => { if (isHost && lobbyPlayers.length >= 2) startMatchAsHost(); };
+document.documentElement.style.touchAction='none';
 const keys={};window.addEventListener('keydown',e=>{unlockAudio();keys[e.code]=true;if(e.code==='Space'&&inMatch&&!gameOver)triggerLocalBomb();});window.addEventListener('keyup',e=>keys[e.code]=false);
 function getIsoSwipeDir(dx,dy){if(dx>=0&&dy<0)return{dr:-1,dc:0};if(dx<0&&dy>=0)return{dr:1,dc:0};if(dx<0&&dy<0)return{dr:0,dc:-1};return{dr:0,dc:1};}
 const touchPad=document.getElementById('touchPad');let anchorX=0,anchorY=0,activeTouchId=null;
-touchPad.addEventListener('touchstart',e=>{e.preventDefault();unlockAudio();const t=e.changedTouches.item(0);if(activeTouchId===null&&t){activeTouchId=t.identifier;anchorX=t.clientX;anchorY=t.clientY;touchPad.classList.add('active');}},{passive:false});
-touchPad.addEventListener('touchmove',e=>{e.preventDefault();for(let i=0;i<e.changedTouches.length;i++){const t=e.changedTouches.item(i);if(t&&t.identifier===activeTouchId){const dx=t.clientX-anchorX,dy=t.clientY-anchorY,dist=Math.hypot(dx,dy);if(dist>=16){touchDir=getIsoSwipeDir(dx,dy);if(dist>42){anchorX=t.clientX-(dx/dist)*26;anchorY=t.clientY-(dy/dist)*26;}}}}},{passive:false});
-function endTouch(e){for(let i=0;i<e.changedTouches.length;i++){const t=e.changedTouches.item(i);if(t&&t.identifier===activeTouchId){activeTouchId=null;touchDir=null;touchPad.classList.remove('active');}}}
+touchPad.addEventListener('touchstart',e=>{e.preventDefault();unlockAudio();const t=e.changedTouches[0];if(t){activeTouchId=t.identifier;anchorX=t.clientX;anchorY=t.clientY;touchPad.classList.add('active');}},{passive:false});
+touchPad.addEventListener('touchmove',e=>{e.preventDefault();for(let i=0;i<e.changedTouches.length;i++){const t=e.changedTouches[i];if(t&&(activeTouchId===null||t.identifier===activeTouchId)){activeTouchId=t.identifier;const dx=t.clientX-anchorX,dy=t.clientY-anchorY,dist=Math.hypot(dx,dy);if(dist>=12){touchDir=getIsoSwipeDir(dx,dy);if(dist>40){anchorX=t.clientX-(dx/dist)*24;anchorY=t.clientY-(dy/dist)*24;}}}}},{passive:false});
+function endTouch(e){for(let i=0;i<e.changedTouches.length;i++){const t=e.changedTouches[i];if(t&&t.identifier===activeTouchId){activeTouchId=null;touchDir=null;touchPad.classList.remove('active');}}}
 touchPad.addEventListener('touchend',endTouch);touchPad.addEventListener('touchcancel',endTouch);
 document.getElementById('btnBomb').addEventListener('touchstart',e=>{e.preventDefault();unlockAudio();if(inMatch&&!gameOver)triggerLocalBomb();},{passive:false});
 document.getElementById('btnBomb').addEventListener('click',()=>{unlockAudio();if(inMatch&&!gameOver)triggerLocalBomb();});
@@ -479,7 +482,7 @@ function triggerMatchEnd(t,r,v=false){
 }
 function handleEndPacket(d){if(d.kind==='win')triggerWin();else triggerMatchEnd(d.title,d.reason,d.isVictory);}
 function startMatchAsHost(){
-  clearInterval(countdownTimer);countdownTimer=null;grid=[];powerups=[];bombs=[];flames=[];enemies=[];dockedUnits=[];dockAnim=null;players=[];gameOver=false;inMatch=true;touchDir=null;showScreen(null);
+  clearInterval(countdownTimer);countdownTimer=null;grid=[];powerups=[];bombs=[];flames=[];enemies=[];dockedUnits=[];dockAnim=null;players=[];gameOver=false;inMatch=true;touchDir=null;stateSeq=0;showScreen(null);
   statusEl.textContent=gameMode==='pvp'?"PvP-Arena: Schalte alle anderen Schränke aus!":"Verbinde alle TCUs über die Schnittstelle!";
   let openSpots=[];
   for(let r=0;r<ROWS;r++){let row=[];for(let c=0;c<COLS;c++){if(r===0||r===ROWS-1||c===0||c===COLS-1||(r%2===0&&c%2===0))row.push(1);else if(isSafeSpawn(r,c))row.push(0);else if(Math.random()<0.62){row.push(2);if(Math.random()<0.28)powerups.push({r:r,c:c,type:Math.random()<0.5?'bomb':'range'});}else{row.push(0);if(r>3&&c>3)openSpots.push({r:r,c:c});}}grid.push(row);}
@@ -490,10 +493,11 @@ function startMatchAsHost(){
 }
 let lastBombTap=0;
 function handleClientPacket(slot,d){
+  if(!inMatch||gameOver)return;
   const p=players.find(pl=>pl.slot===slot);if(!p||!p.alive)return;
   if(d.type==='input'){
     p.inputDir=d.dir;
-    if(typeof d.x==='number'&&Math.hypot(p.x-d.x,p.y-d.y)<TILE*3){p.x=d.x;p.y=d.y;p.r=d.r;p.c=d.c;p.targetX=d.tx;p.targetY=d.ty;p.moving=!!d.mv;}
+    if(typeof d.x==='number'&&Math.hypot(p.x-d.x,p.y-d.y)<TILE*2.2){p.x=d.x;p.y=d.y;p.r=d.r;p.c=d.c;p.targetX=d.tx;p.targetY=d.ty;p.moving=!!d.mv;}
     if(d.bomb&&typeof d.br==='number'&&typeof d.bc==='number'){
       placeBombForPlayer(p,d.br,d.bc,d.bid);
       broadcastState(true);
@@ -526,7 +530,7 @@ function placeBombForPlayer(p,optR,optC,optId){
 function canEnemyMove(x,y,rad){const m=rad-2;return[{x:x-m,y:y-m},{x:x+m,y:y-m},{x:x-m,y:y+m},{x:x+m,y:y+m}].every(p=>{const c=Math.floor(p.x/TILE),r=Math.floor(p.y/TILE);return grid[r][c]===0&&!hasBombAt(r,c);});}
 function explode(b){const idx=bombs.indexOf(b);if(idx>-1)bombs.splice(idx,1);broadcastSfx('boom');[{dr:0,dc:0},{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}].forEach(d=>{const st=(d.dr===0&&d.dc===0)?0:b.range;for(let i=(d.dr===0&&d.dc===0?0:1);i<=st;i++){const nr=b.r+d.dr*i,nc=b.c+d.dc*i;if(nr<0||nr>=ROWS||nc<0||nc>=COLS||grid[nr][nc]===1)break;flames.push({r:nr,c:nc,timer:30});const o=bombs.find(x=>x.r===nr&&x.c===nc);if(o)explode(o);if(grid[nr][nc]===2){grid[nr][nc]=0;break;}}});broadcastState(true);}
 
-let netTick=0,lastSentSig='',lastSyncSig='',lastForceTime=0,stateSeq=0,lastRxSeq=0;
+let netTick=0,lastSentSig='',lastSyncSig='',lastForceTime=0,stateSeq=0;
 function broadcastState(force=false){
   if(!isHost||!conns.length)return;
   const now=Date.now();
@@ -534,7 +538,8 @@ function broadcastState(force=false){
   lastForceTime=now;
   stateSeq++;
   const gStr=grid.map(r=>r.join('')).join('');
-  const plArr=players.map(p=>[p.slot,p.theme,p.r,p.c,Math.round(p.x),Math.round(p.y),p.targetX,p.targetY,p.moving?1:0,p.maxBombs,p.bombRange,p.alive?1:0,p.inputDir]);
+  const themes=getLobbyThemes();
+  const plArr=players.map(p=>[p.slot,themes[p.slot]||p.theme,p.r,p.c,Math.round(p.x),Math.round(p.y),p.targetX,p.targetY,p.moving?1:0,p.maxBombs,p.bombRange,p.alive?1:0,p.inputDir]);
   const pkt={
     t:'s',seq:stateSeq,m:gameMode,st:statusEl.textContent,g:gStr,
     pu:powerups.map(p=>[p.r,p.c,p.type==='bomb'?0:1]),
@@ -548,9 +553,8 @@ function broadcastState(force=false){
   conns.forEach(c=>{if(c.open)c.send(pkt);});
 }
 function applyStatePacket(p){
-  if(p.seq&&p.seq<=lastRxSeq&&inMatch)return;
-  if(p.seq)lastRxSeq=p.seq;
-  if(!inMatch){inMatch=true;gameOver=false;lastRxSeq=p.seq||0;showScreen(null);}
+  const isNewRound=!inMatch||gameOver||p.seq<=2;
+  if(isNewRound){inMatch=true;gameOver=false;players=[];bombs=[];flames=[];showScreen(null);}
   gameMode=p.m;if(p.st)statusEl.textContent=p.st;
   if(p.g&&p.g.length===ROWS*COLS){grid=[];for(let r=0;r<ROWS;r++)grid.push(p.g.slice(r*COLS,(r+1)*COLS).split('').map(Number));}
   powerups=(p.pu||[]).map(x=>({r:x[0],c:x[1],type:x[2]===0?'bomb':'range'}));
@@ -575,13 +579,17 @@ function applyStatePacket(p){
   });
   dockedUnits=(p.du||[]).map(x=>({gx:x[0],gy:x[1]}));
   dockAnim=p.da?{x:p.da[0],y:p.da[1],step:p.da[2],pts:p.da[3]}:null;
+  const themes=getLobbyThemes();
   players=(p.pl||[]).map(x=>{
-    const prev=players.find(o=>o.slot===x[0]);
-    if(x[0]===mySlot&&prev&&prev.alive&&x[11])return{...prev,maxBombs:x[9],bombRange:x[10],alive:!!x[11]};
+    const slot=x[0],th=themes[slot]||x[1];
+    const prev=players.find(o=>o.slot===slot);
+    if(slot===mySlot&&prev&&prev.alive&&x[11]&&Math.hypot(prev.x-x[4],prev.y-x[5])<TILE*1.8){
+      return{...prev,theme:th,maxBombs:x[9],bombRange:x[10],alive:!!x[11]};
+    }
     const sx=x[4],sy=x[5];
     const smoothX=prev&&Math.hypot(prev.x-sx,prev.y-sy)<TILE*1.8?prev.x+(sx-prev.x)*0.45:sx;
     const smoothY=prev&&Math.hypot(prev.x-sx,prev.y-sy)<TILE*1.8?prev.y+(sy-prev.y)*0.45:sy;
-    return{slot:x[0],theme:x[1],r:x[2],c:x[3],x:smoothX,y:smoothY,targetX:x[6],targetY:x[7],moving:!!x[8],radius:13,speed:PLAYER_SPEED,maxBombs:x[9],bombRange:x[10],alive:!!x[11],inputDir:x[12]};
+    return{slot:slot,theme:th,r:x[2],c:x[3],x:smoothX,y:smoothY,targetX:x[6],targetY:x[7],moving:!!x[8],radius:13,speed:PLAYER_SPEED,maxBombs:x[9],bombRange:x[10],alive:!!x[11],inputDir:x[12]};
   });
   updateHUD();
 }
