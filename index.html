@@ -70,7 +70,6 @@
   <div class="game-wrap">
     <canvas id="game" width="720" height="480"></canvas>
     <div class="overlay win-theme" id="winScreen">
-      <h1>SCHNITTSTELLE AKTIV!</h1>
       <div class="stage-win">
         <svg class="side-tcu" viewBox="0 0 115 220">
           <defs>
@@ -80,7 +79,7 @@
               <stop offset="100%" stop-color="#15803d"/>
             </radialGradient>
           </defs>
-          <path d="M98 92 C110 92, 110 85, 115 85" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="3 2"/>
+          <path d="M98 92 C110 92, 110 85, 115 85" fill="none" stroke="#a855f7" stroke-width="3" stroke-dasharray="3 2"/>
           <rect x="10" y="10" width="88" height="176" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1.6"/>
           <rect x="10" y="186" width="88" height="24" rx="1.5" fill="#272d38" stroke="#0f172a" stroke-width="1.5"/>
           <line x1="10" y1="189" x2="98" y2="189" stroke="#475569" stroke-width="1"/>
@@ -151,7 +150,19 @@
   </div>
   <div class="controls-area">
     <div class="touch-pad" id="touchPad"></div>
-    <button class="btn-bomb" id="btnBomb">🔌</button>
+    <button class="btn-bomb" id="btnBomb" style="background:#581c87;border-color:#d8b4fe;box-shadow:0 6px 20px rgba(147,51,234,0.6);" aria-label="M12B Schnittstelle">
+      <svg viewBox="0 0 64 64" width="54" height="54">
+        <circle cx="32" cy="32" r="28" fill="#94a3b8" stroke="#1e293b" stroke-width="2.5"/>
+        <circle cx="32" cy="32" r="23" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+        <circle cx="32" cy="32" r="18" fill="#581c87" stroke="#3b0764" stroke-width="1.5"/>
+        <rect x="29" y="11" width="6" height="6" rx="1" fill="#cbd5e1"/>
+        <circle cx="23" cy="24" r="2.7" fill="#090d16" stroke="#facc15" stroke-width="1"/>
+        <circle cx="41" cy="24" r="2.7" fill="#090d16" stroke="#facc15" stroke-width="1"/>
+        <circle cx="23" cy="40" r="2.7" fill="#090d16" stroke="#facc15" stroke-width="1"/>
+        <circle cx="41" cy="40" r="2.7" fill="#090d16" stroke="#facc15" stroke-width="1"/>
+        <circle cx="32" cy="32" r="2.7" fill="#090d16" stroke="#facc15" stroke-width="1"/>
+      </svg>
+    </button>
   </div>
 <script>
 window.onerror = function(msg, url, line) { document.getElementById('status').textContent = "Fehler Zeile " + line + ": " + msg; };
@@ -194,28 +205,21 @@ function drawDieCastingMachine(activeCount) {
   drawIsoBox(16.6, 5.8, 0.7, 0.7, 25, activeCount > 0 ? '#f97316' : '#475569', '#ea580c', '#9a3412');
   for (let i = 0; i < 4; i++) {
     const sr = 1.6 + i * 1.35;
-    drawIsoQuad(toIso(15.5, sr - 0.4, 2.1), toIso(16.2, sr - 0.4, 2.1), toIso(16.2, sr + 0.4, 2.1), toIso(15.5, sr + 0.4, 2.1), i < activeCount ? 'rgba(56, 189, 248, 0.35)' : 'rgba(148, 163, 184, 0.15)', '#38bdf8');
+    drawIsoQuad(toIso(15.5, sr - 0.4, 2.1), toIso(16.2, sr - 0.4, 2.1), toIso(16.2, sr + 0.4, 2.1), toIso(15.5, sr + 0.4, 2.1), i < activeCount ? 'rgba(168, 85, 247, 0.35)' : 'rgba(148, 163, 184, 0.15)', '#a855f7');
   }
 }
 
-// Spielerfigur: MZT-Visualisierungsschrank (linker Schrank aus dem Win-Screen)
 function drawMztCabinet(gx, gy) {
   const w = 0.64, d = 0.78, x = gx - w / 2, y = gy - d / 2, H = 40;
   drawIsoQuad(toIso(x - 0.04, y - 0.04, 0), toIso(x + w + 0.06, y - 0.04, 0), toIso(x + w + 0.06, y + d + 0.06, 0), toIso(x - 0.04, y + d + 0.06, 0), 'rgba(0,0,0,0.32)');
-  // Anthrazitfarbener Sockel (12% Hoehe)
   drawIsoBox(x, y, w, d, 5, '#334155', '#272d38', '#0f172a');
-  // Lichtgraues Schrankgehaeuse
   drawIsoBox(x, y, w, d, H, '#f1f5f9', '#cbd5e1', '#94a3b8');
-  // Schwarzer Touchscreen auf der Front
   drawIsoQuad(toIso(x + 0.08, y + d + 0.01, H - 10), toIso(x + w - 0.08, y + d + 0.01, H - 10), toIso(x + w - 0.08, y + d + 0.01, 18), toIso(x + 0.08, y + d + 0.01, 18), '#090d16', '#334155');
-  // Live-Datensignal auf dem Touchscreen
   const scrMid = toIso(gx, y + d + 0.015, H - 16);
-  ctx.fillStyle = '#38bdf8'; ctx.fillRect(scrMid.x - 5, scrMid.y - 1.5, 10, 2);
-  ctx.fillStyle = '#d91e36'; ctx.fillRect(scrMid.x - 4, scrMid.y + 1.5, 8, 1.5);
-  // Gruen leuchtende RGB-Kalotte mittig ueber dem Screen
+  ctx.fillStyle = '#c084fc'; ctx.fillRect(scrMid.x - 5, scrMid.y - 1.5, 10, 2);
+  ctx.fillStyle = '#38bdf8'; ctx.fillRect(scrMid.x - 4, scrMid.y + 1.5, 8, 1.5);
   const rgbPt = toIso(gx, y + d + 0.015, H - 6.5);
   ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(rgbPt.x, rgbPt.y, 2.2, 0, 7); ctx.fill();
-  // Gelb-roter Not-Aus rechts unter dem Screen & Hauptschalter mittig darunter
   const estop = toIso(x + w - 0.14, y + d + 0.015, 13.5);
   ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(estop.x, estop.y, 2.6, 0, 7); ctx.fill();
   ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(estop.x, estop.y, 1.5, 0, 7); ctx.fill();
@@ -224,42 +228,50 @@ function drawMztCabinet(gx, gy) {
   ctx.fillStyle = '#dc2626'; ctx.fillRect(mainSw.x - 1.8, mainSw.y - 0.6, 3.6, 1.3);
 }
 
-// Robamat-TCU (Rot = Bus-Fehler/Offline, Weiss-Blau = Verbunden/Online)
+// Robamat-TCU: weisse obere Abdeckung mit schwarzem Rahmen, ohne blauen Seitenstreifen
 function drawRobamatUnit(gx, gy, isOffline, scale = 1) {
   const w = 0.62 * scale, d = 0.82 * scale, x = gx - w / 2, y = gy - d / 2, H = 36 * scale;
   drawIsoQuad(toIso(x - 0.04, y - 0.04, 0), toIso(x + w + 0.06, y - 0.04, 0), toIso(x + w + 0.06, y + d + 0.06, 0), toIso(x - 0.04, y + d + 0.06, 0), 'rgba(0,0,0,0.28)');
   drawIsoBox(x + 0.04, y + d - 0.12 * scale, 0.12 * scale, 0.12 * scale, 4 * scale, '#cbd5e1', '#94a3b8', '#475569');
   drawIsoBox(x + w - 0.16 * scale, y + d - 0.12 * scale, 0.12 * scale, 0.12 * scale, 4 * scale, '#cbd5e1', '#94a3b8', '#475569');
-  const frameTop = isOffline ? '#7f1d1d' : '#334155', frameLeft = isOffline ? '#991b1b' : '#475569', frameRight = isOffline ? '#450a0a' : '#1e293b';
-  drawIsoBox(x, y, w, d, H, frameTop, frameLeft, frameRight);
-  drawIsoBox(x + 0.07 * scale, y + 0.07 * scale, w - 0.14 * scale, d - 0.14 * scale, H + 1, '#0f172a', '#1e293b', '#020617');
-  const frontCol = isOffline ? '#fecaca' : '#ffffff';
-  drawIsoQuad(toIso(x + 0.05 * scale, y + d + 0.01, H - 2 * scale), toIso(x + w - 0.05 * scale, y + d + 0.01, H - 2 * scale), toIso(x + w - 0.05 * scale, y + d + 0.01, 7 * scale), toIso(x + 0.05 * scale, y + d + 0.01, 7 * scale), frontCol, '#0f172a');
-  drawIsoQuad(toIso(x + 0.11 * scale, y + d + 0.015, H - 4 * scale), toIso(x + w - 0.11 * scale, y + d + 0.015, H - 4 * scale), toIso(x + w - 0.11 * scale, y + d + 0.015, H - 11 * scale), toIso(x + 0.11 * scale, y + d + 0.015, H - 11 * scale), '#090d16');
-  const dispC = toIso(gx, y + d + 0.02, H - 7.5 * scale);
-  ctx.fillStyle = isOffline ? '#ef4444' : '#22c55e'; ctx.fillRect(dispC.x - 4 * scale, dispC.y - 2 * scale, 8 * scale, 2 * scale);
-  const knob = toIso(x + 0.17 * scale, y + d + 0.02, H - 15 * scale);
+  // Gehaeuserahmen
+  drawIsoBox(x, y, w, d, H, '#0f172a', '#475569', '#1e293b');
+  // Weisse obere Abdeckung mit schwarzem Rahmen
+  drawIsoQuad(toIso(x + 0.05 * scale, y + 0.05 * scale, H + 0.3), toIso(x + w - 0.05 * scale, y + 0.05 * scale, H + 0.3), toIso(x + w - 0.05 * scale, y + d - 0.05 * scale, H + 0.3), toIso(x + 0.05 * scale, y + d - 0.05 * scale, H + 0.3), '#ffffff', '#0f172a');
+  // Weisse Frontblende
+  drawIsoQuad(toIso(x + 0.05 * scale, y + d + 0.01, H - 2 * scale), toIso(x + w - 0.05 * scale, y + d + 0.01, H - 2 * scale), toIso(x + w - 0.05 * scale, y + d + 0.01, 7 * scale), toIso(x + 0.05 * scale, y + d + 0.01, 7 * scale), '#ffffff', '#0f172a');
+  // Schwarzes Displayfeld
+  drawIsoQuad(toIso(x + 0.10 * scale, y + d + 0.015, H - 3.5 * scale), toIso(x + w - 0.10 * scale, y + d + 0.015, H - 3.5 * scale), toIso(x + w - 0.10 * scale, y + d + 0.015, H - 12 * scale), toIso(x + 0.10 * scale, y + d + 0.015, H - 12 * scale), '#090d16');
+  const dispC = toIso(gx, y + d + 0.02, H - 7.8 * scale);
+  if (isOffline) {
+    ctx.strokeStyle = '#f97316'; ctx.lineWidth = 1.6 * scale;
+    ctx.beginPath();
+    ctx.moveTo(dispC.x - 5.5 * scale, dispC.y - 1 * scale); ctx.lineTo(dispC.x - 2 * scale, dispC.y - 1 * scale);
+    ctx.moveTo(dispC.x + 2 * scale, dispC.y - 1 * scale); ctx.lineTo(dispC.x + 5.5 * scale, dispC.y - 1 * scale);
+    ctx.stroke();
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.4 * scale;
+    ctx.beginPath();
+    ctx.moveTo(dispC.x - 1.8 * scale, dispC.y - 2.6 * scale); ctx.lineTo(dispC.x + 1.8 * scale, dispC.y + 0.6 * scale);
+    ctx.moveTo(dispC.x + 1.8 * scale, dispC.y - 2.6 * scale); ctx.lineTo(dispC.x - 1.8 * scale, dispC.y + 0.6 * scale);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#22c55e'; ctx.fillRect(dispC.x - 4.5 * scale, dispC.y - 2 * scale, 9 * scale, 2.2 * scale);
+  }
+  const knob = toIso(x + 0.17 * scale, y + d + 0.02, H - 15.5 * scale);
   ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(knob.x, knob.y, 3 * scale, 0, 7); ctx.fill();
   ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(knob.x, knob.y, 1.8 * scale, 0, 7); ctx.fill();
-  const sideCol = isOffline ? '#fca5a5' : '#f8fafc';
-  drawIsoQuad(toIso(x + w + 0.01, y + 0.12 * scale, H - 3 * scale), toIso(x + w + 0.01, y + d - 0.10 * scale, H - 3 * scale), toIso(x + w + 0.01, y + d - 0.10 * scale, 7 * scale), toIso(x + w + 0.01, y + 0.12 * scale, 7 * scale), sideCol, '#334155');
-  drawIsoQuad(toIso(x + w + 0.015, y + d - 0.22 * scale, H - 5 * scale), toIso(x + w + 0.015, y + d - 0.14 * scale, H - 5 * scale), toIso(x + w + 0.015, y + d - 0.14 * scale, 9 * scale), toIso(x + w + 0.015, y + d - 0.22 * scale, 9 * scale), isOffline ? '#dc2626' : '#0068a8');
+  // Seitenteil ohne blauen Streifen
+  drawIsoQuad(toIso(x + w + 0.01, y + 0.12 * scale, H - 3 * scale), toIso(x + w + 0.01, y + d - 0.10 * scale, H - 3 * scale), toIso(x + w + 0.01, y + d - 0.10 * scale, 7 * scale), toIso(x + w + 0.01, y + 0.12 * scale, 7 * scale), '#f8fafc', '#334155');
 }
 
-// Schnittstellen-Knoten (Bus-Koppler / Daten-Modul mit 4-Takt-Sync-Anzeige)
+// M12 B-codierter Schnittstellen-Knoten ohne 3-Balken-Anzeige
 function drawInterfaceNode(c, r, b) {
   const flash = b.flash > 0;
-  drawIsoBox(c + 0.22, r + 0.22, 0.56, 0.56, 4, '#1e293b', '#0f172a', '#020617');
-  drawIsoBox(c + 0.28, r + 0.28, 0.44, 0.44, 14, flash ? '#ffffff' : '#0068a8', flash ? '#bae6fd' : '#0284c7', flash ? '#7dd3fc' : '#0369a1');
-  drawIsoBox(c + 0.34, r + 0.34, 0.32, 0.32, 17, flash ? '#4ade80' : '#38bdf8', '#475569', '#1e293b');
+  drawIsoBox(c + 0.22, r + 0.22, 0.56, 0.56, 4, '#64748b', '#475569', '#1e293b');
+  drawIsoBox(c + 0.28, r + 0.28, 0.44, 0.44, 14, flash ? '#ffffff' : '#9333ea', flash ? '#f3e8ff' : '#7e22ce', flash ? '#d8b4fe' : '#581c87');
+  drawIsoBox(c + 0.34, r + 0.34, 0.32, 0.32, 17, flash ? '#facc15' : '#c084fc', '#475569', '#1e293b');
   const topPt = toIso(c + 0.5, r + 0.5, 24);
-  if (flash) { ctx.strokeStyle = 'rgba(74, 222, 128, 0.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(topPt.x, topPt.y + 8, 15, 0, 7); ctx.stroke(); }
-  const barW = 24, barH = 5, bx = topPt.x - barW / 2, by = topPt.y - 4;
-  ctx.fillStyle = '#0f172a'; ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
-  for (let s = 0; s < 3; s++) {
-    ctx.fillStyle = s < b.beeps ? (b.beeps === 3 ? '#4ade80' : '#38bdf8') : '#334155';
-    ctx.fillRect(bx + s * 8, by, 7, barH);
-  }
+  if (flash) { ctx.strokeStyle = 'rgba(216, 180, 254, 0.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(topPt.x, topPt.y + 8, 15, 0, 7); ctx.stroke(); }
 }
 function unlockAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -468,7 +480,7 @@ function update(dt) {
     if (pRow === f.r && pCol === f.c) { triggerGameOver("Signal-Überlastung! Du standest direkt im eigenen Daten-Impuls."); break; }
     for (let i = enemies.length - 1; i >= 0; i--) {
       if (Math.floor(enemies[i].y / TILE) === f.r && Math.floor(enemies[i].x / TILE) === f.c) {
-        const defeated = enemies.splice(i, 1);
+        const [defeated] = enemies.splice(i, 1);
         const slot = dockedUnits.length, sx = defeated.x / TILE, sy = defeated.y / TILE, ty = 1.6 + slot * 1.35;
         dockAnim = { x: sx, y: sy, step: 0, pts: [{ x: 14.8, y: sy }, { x: 14.8, y: ty }, { x: 15.85, y: ty }] };
         statusEl.textContent = "Schnittstelle verbunden – TCU fährt an die Anlage...";
@@ -523,7 +535,7 @@ function draw() {
   bombs.forEach(b => {
     const p0 = toIso(b.c + 0.1, b.r + 0.1), p1 = toIso(b.c + 0.9, b.r + 0.1), p2 = toIso(b.c + 0.9, b.r + 0.9), p3 = toIso(b.c + 0.1, b.r + 0.9);
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
-    ctx.fillStyle = b.flash > 0 ? 'rgba(74, 222, 128, 0.65)' : 'rgba(0, 104, 168, 0.35)'; ctx.fill();
+    ctx.fillStyle = b.flash > 0 ? 'rgba(216, 180, 254, 0.7)' : 'rgba(147, 51, 234, 0.36)'; ctx.fill();
   });
   let items = [];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] > 0) items.push({ depth: r + c + 1, type: grid[r][c] === 1 ? 'wall' : 'crate', r: r, c: c });
@@ -536,15 +548,15 @@ function draw() {
   items.sort((a, b) => a.depth - b.depth).forEach(it => {
     if (it.type === 'wall') drawSolidWall(it.c, it.r);
     else if (it.type === 'crate') drawWoodCrate(it.c, it.r);
-    else if (it.type === 'powerup') drawIsoBox(it.obj.c + 0.25, it.obj.r + 0.25, 0.5, 0.5, 10, it.obj.type === 'bomb' ? '#4ade80' : '#38bdf8', it.obj.type === 'bomb' ? '#16a34a' : '#0284c7', it.obj.type === 'bomb' ? '#15803d' : '#0369a1');
+    else if (it.type === 'powerup') drawIsoBox(it.obj.c + 0.25, it.obj.r + 0.25, 0.5, 0.5, 10, it.obj.type === 'bomb' ? '#d8b4fe' : '#facc15', it.obj.type === 'bomb' ? '#9333ea' : '#eab308', it.obj.type === 'bomb' ? '#6b21a8' : '#ca8a04');
     else if (it.type === 'bomb') drawInterfaceNode(it.obj.c, it.obj.r, it.obj);
-    else if (it.type === 'flame') drawIsoBox(it.obj.c + 0.08, it.obj.r + 0.08, 0.84, 0.84, 15, '#bbf7d0', '#22c55e', '#0068a8');
+    else if (it.type === 'flame') drawIsoBox(it.obj.c + 0.08, it.obj.r + 0.08, 0.84, 0.84, 15, '#f3e8ff', '#a855f7', '#6b21a8');
     else if (it.type === 'enemy') drawRobamatUnit(it.obj.x / TILE, it.obj.y / TILE, true);
     else if (it.type === 'player') drawMztCabinet(it.obj.x / TILE, it.obj.y / TILE);
   });
 
   if (dockAnim) {
-    ctx.strokeStyle = 'rgba(74, 222, 128, 0.75)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
     ctx.beginPath();
     const startPt = toIso(dockAnim.x, dockAnim.y, 2); ctx.moveTo(startPt.x, startPt.y);
     for (let s = dockAnim.step; s < dockAnim.pts.length; s++) {
