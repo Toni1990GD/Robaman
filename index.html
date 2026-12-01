@@ -7,48 +7,55 @@
   <script>
     window.loadPeerLib = function(cb) {
       if (typeof Peer !== 'undefined') { cb(true); return; }
-      const urls = ['https://jsdelivr.net'];
-      let idx = 0;
-      function tryNext() {
-        if (typeof Peer !== 'undefined') { cb(true); return; }
-        if (idx >= urls.length) { cb(false); return; }
-        const s = document.createElement('script'); s.src = urls[idx++]; s.async = true;
-        s.onload = () => cb(typeof Peer !== 'undefined'); s.onerror = tryNext;
+      const urls = [
+        'https://cloudflare.com',
+        'https://jsdelivr.net',
+        'https://unpkg.com'
+      ];
+      let done = false, failed = 0;
+      urls.forEach(u => {
+        const s = document.createElement('script');
+        s.src = u; s.async = true;
+        s.onload = () => { if (!done && typeof Peer !== 'undefined') { done = true; cb(true); } };
+        s.onerror = () => { failed++; if (!done && failed >= urls.length) { done = true; cb(false); } };
         document.head.appendChild(s);
-      }
-      tryNext();
+      });
+      setTimeout(() => { if (!done) { done = true; cb(typeof Peer !== 'undefined'); } }, 8000);
     };
-    window.addEventListener('load', () => window.loadPeerLib(() => {}));
+    window.addEventListener('DOMContentLoaded', () => window.loadPeerLib(() => {}));
   </script>
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-    body { background: #0f131a; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100dvh; margin: 0; padding: 10px 12px 14px; overflow: hidden; }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body { background: #0f131a; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100dvh; margin: 0; padding: 10px 12px 14px; overflow: hidden; touch-action: none; }
+    button, .menu-card { touch-action: manipulation; cursor: pointer; }
     .top-bar { width: 100%; max-width: 720px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .hud { font-size: 14px; display: flex; flex-direction: column; gap: 2px; text-align: left; }
     #status { font-weight: bold; color: #38bdf8; }
-    .btn-top-restart { background: #1e2533; border: 2px solid #64748b; border-radius: 10px; color: #fff; font-size: 13px; font-weight: bold; padding: 8px 12px; cursor: pointer; flex-shrink: 0; }
+    .btn-top-restart { background: #1e2533; border: 2px solid #64748b; border-radius: 10px; color: #fff; font-size: 13px; font-weight: bold; padding: 8px 12px; flex-shrink: 0; }
     .game-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 720px; }
-    canvas { border: 3px solid #334155; background: #181e29; width: 100%; max-height: 56dvh; aspect-ratio: 720 / 480; border-radius: 10px; }
-    .overlay { position: absolute; inset: 0; background: rgba(10, 15, 26, 0.95); display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-radius: 10px; padding: 16px; overflow: hidden; z-index: 10; }
+    canvas { border: 3px solid #334155; background: #181e29; width: 100%; max-height: 56dvh; aspect-ratio: 720 / 480; border-radius: 10px; touch-action: none; }
+    .overlay { position: fixed; inset: 0; background: rgba(10, 15, 26, 0.97); display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 16px; overflow-y: auto; z-index: 50; touch-action: auto; }
     .overlay.show { display: flex; }
     .overlay.win-theme { background: radial-gradient(circle at center, #1b2436 0%, #0f1522 72%, #090d16 100%); color: #f8fafc; }
-    .overlay h1 { font-size: 22px; margin: 0 0 10px; color: #38bdf8; letter-spacing: 0.5px; }
+    .overlay h1 { font-size: 22px; margin: 0 0 14px; color: #38bdf8; letter-spacing: 0.5px; }
     .overlay.gameover h1 { color: #ef4444; font-size: 26px; }
-    .overlay p { font-size: 14px; margin: 0 0 12px; color: #cbd5e1; max-width: 460px; }
-    .menu-grid { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 340px; }
-    .menu-card { background: #1e293b; border: 2px solid #475569; border-radius: 12px; padding: 11px 16px; color: #fff; cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+    .overlay p { font-size: 14px; margin: 0 0 14px; color: #cbd5e1; max-width: 460px; }
+    .menu-grid { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 360px; }
+    .menu-card { background: #1e293b; border: 2px solid #475569; border-radius: 14px; padding: 14px 16px; color: #fff; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .menu-card:active { border-color: #38bdf8; background: #273549; }
-    .menu-card strong { font-size: 16px; color: #38bdf8; display: block; }
-    .menu-card span { font-size: 12px; color: #94a3b8; }
-    .lobby-box { background: #1e293b; border: 2px solid #475569; border-radius: 14px; padding: 14px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; }
-    .code-badge { font-size: 26px; font-weight: 900; letter-spacing: 4px; color: #facc15; background: #0f172a; padding: 6px 14px; border-radius: 8px; border: 1px dashed #64748b; }
+    .menu-card strong { font-size: 16px; color: #38bdf8; display: block; margin-bottom: 3px; }
+    .menu-card span { font-size: 12px; color: #94a3b8; line-height: 1.35; display: block; }
+    .lobby-box { background: #1e293b; border: 2px solid #475569; border-radius: 14px; padding: 16px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
+    .lobby-sec-label { font-size: 12px; font-weight: bold; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; text-align: left; }
+    .lobby-divider { border-top: 1px solid #334155; margin: 2px 0; }
+    .code-badge { font-size: 28px; font-weight: 900; letter-spacing: 4px; color: #facc15; background: #0f172a; padding: 8px 14px; border-radius: 10px; border: 1px dashed #64748b; }
     .join-row { display: flex; gap: 8px; }
-    .join-row input { flex: 1; background: #0f172a; border: 2px solid #475569; border-radius: 8px; color: #fff; font-size: 18px; font-weight: bold; text-align: center; padding: 8px; letter-spacing: 3px; touch-action: auto; user-select: auto; -webkit-user-select: auto; }
-    .player-list { display: flex; flex-direction: column; gap: 5px; text-align: left; font-size: 13px; background: #0f172a; padding: 8px 10px; border-radius: 8px; }
+    .join-row input { flex: 1; background: #0f172a; border: 2px solid #475569; border-radius: 10px; color: #fff; font-size: 18px; font-weight: bold; text-align: center; padding: 10px; letter-spacing: 3px; touch-action: auto; user-select: auto; -webkit-user-select: auto; }
+    .player-list { display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 13px; background: #0f172a; padding: 10px 12px; border-radius: 10px; }
     .p-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
     .countdown-banner { font-size: 18px; font-weight: 900; color: #facc15; }
     .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-    .btn-action { background: #0284c7; color: #fff; border: 1px solid #38bdf8; border-radius: 12px; font-size: 14px; font-weight: bold; padding: 10px 18px; cursor: pointer; }
+    .btn-action { background: #0284c7; color: #fff; border: 1px solid #38bdf8; border-radius: 12px; font-size: 14px; font-weight: bold; padding: 11px 18px; }
     .btn-action.secondary { background: #334155; border-color: #64748b; }
     .btn-action:disabled { opacity: 0.45; cursor: not-allowed; }
     .overlay.gameover .btn-action:not(.secondary) { background: #ef4444; border-color: #fca5a5; }
@@ -97,139 +104,19 @@
       flex: 1; height: 132px; max-width: 240px; border-radius: 22px; border: 2px solid rgba(148, 163, 184, 0.45); background-color: rgba(30, 37, 51, 0.75);
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 120 120'%3E%3Cpath d='M45 15 H75 V45 H105 V75 H75 V105 H45 V75 H15 V45 H45 Z' fill='rgba(255,255,255,0.07)' stroke='rgba(255,255,255,0.18)' stroke-width='2'/%3E%3Cpolygon points='60,22 53,34 67,34' fill='rgba(255,255,255,0.22)'/%3E%3Cpolygon points='60,98 53,86 67,86' fill='rgba(255,255,255,0.22)'/%3E%3Cpolygon points='22,60 34,53 34,67' fill='rgba(255,255,255,0.22)'/%3E%3Cpolygon points='98,60 86,53 86,67' fill='rgba(255,255,255,0.22)'/%3E%3C/svg%3E");
       background-repeat: no-repeat; background-position: center; background-size: 108px 108px;
+      touch-action: none;
     }
     .touch-pad.active { border-color: #38bdf8; background-color: rgba(39, 49, 68, 0.95); }
-    .btn-bomb { width: 84px; height: 84px; border-radius: 50%; background: #581c87; border: 3px solid #d8b4fe; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(147, 51, 234, 0.6); margin-right: 6px; flex-shrink: 0; }
+    .btn-bomb { width: 84px; height: 84px; border-radius: 50%; background: #581c87; border: 3px solid #d8b4fe; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(147, 51, 234, 0.6); margin-right: 6px; flex-shrink: 0; touch-action: none; }
   </style>
 </head>
 <body>
   <div class="top-bar">
     <div class="hud"><span id="status">Modus wählen...</span><span id="stats">Daten-Ports: 1 | Signal-Reichweite: 2</span></div>
-    <button class="btn-top-restart" id="btnMenu">Menü</button>
+    <button class="btn-top-restart" id="btnMenu" onclick="cleanupNetwork();showScreen('menuScreen')">Menü</button>
   </div>
   <div class="game-wrap">
     <canvas id="game" width="720" height="480"></canvas>
-
-    <div class="overlay show" id="menuScreen">
-      <h1>ROBAMAT INTERFACE ARENA</h1>
-      <div class="menu-grid">
-        <button class="menu-card" id="btnSolo">
-          <div><strong>Singleplayer</strong><span>Alleine alle 4 TCUs verbinden</span></div><span>▶</span>
-        </button>
-        <button class="menu-card" id="btnCoop">
-          <div><strong>Coop (2 Spieler)</strong><span>Host (Weiß) &amp; P2 (Anthrazit) – Friendly Fire aktiv!</span></div><span>👥</span>
-        </button>
-        <button class="menu-card" id="btnPvp">
-          <div><strong>PvP Battle (2–4 Spieler)</strong><span>Grün vs. Blau vs. Rot vs. Pink – Last Cabinet Standing</span></div><span>⚔️</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="overlay" id="lobbyScreen">
-      <h1 id="lobbyTitle">MULTIPLAYER LOBBY</h1>
-      <div class="lobby-box" id="lobbyRoleSelect">
-        <button class="btn-action" id="btnCreateRoom">Neuen Raum erstellen (Host)</button>
-        <div class="join-row">
-          <input type="text" id="roomCodeInput" maxlength="4" inputmode="numeric" placeholder="CODE">
-          <button class="btn-action" id="btnJoinRoom">Beitreten</button>
-        </div>
-        <button class="btn-action secondary" id="btnLobbyBack">Zurück</button>
-      </div>
-      <div class="lobby-box" id="lobbyRoomView" style="display:none;">
-        <div>Raum-Code teilen:</div>
-        <div class="code-badge" id="displayRoomCode">----</div>
-        <div class="player-list" id="lobbyPlayerList"></div>
-        <div class="countdown-banner" id="lobbyCountdown"></div>
-        <div class="btn-row">
-          <button class="btn-action" id="btnStartMatch" style="display:none;">Runde starten</button>
-          <button class="btn-action secondary" id="btnLeaveRoom">Verlassen</button>
-        </div>
-      </div>
-    </div>
-    <div class="overlay win-theme" id="winScreen">
-      <div class="stage-win">
-        <svg class="side-tcu" viewBox="0 0 115 220">
-          <defs>
-            <radialGradient id="rgbGreen" cx="40%" cy="35%" r="65%">
-              <stop offset="0%" stop-color="#bbf7d0"/><stop offset="55%" stop-color="#22c55e"/><stop offset="100%" stop-color="#15803d"/>
-            </radialGradient>
-          </defs>
-          <path d="M98 92 C110 92, 110 85, 115 85" fill="none" stroke="#a855f7" stroke-width="3" stroke-dasharray="3 2"/>
-          <rect x="10" y="10" width="88" height="176" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1.6"/>
-          <rect x="10" y="186" width="88" height="24" rx="1.5" fill="#272d38" stroke="#0f172a" stroke-width="1.5"/>
-          <line x1="10" y1="189" x2="98" y2="189" stroke="#475569" stroke-width="1"/>
-          <rect x="74" y="14" width="19" height="6" rx="1" fill="#0068a8"/>
-          <path d="M17 28 L20 23 L30 23 L29 25 L21 25 L20 28 Z" fill="#d91e36"/>
-          <path d="M30 27 L28 31 L18 31 L19 29 L27 29 L28 27 Z" fill="#0068a8"/>
-          <text x="34" y="30.5" font-family="Arial Black, sans-serif" font-weight="900" font-size="9" fill="#0068a8">ROBAMAT</text>
-          <circle cx="54" cy="36.5" r="5.5" fill="rgba(34, 197, 94, 0.35)"/>
-          <circle cx="54" cy="36.5" r="2.8" fill="url(#rgbGreen)" stroke="#166534" stroke-width="0.7"/>
-          <circle cx="24" cy="44" r="2.2" fill="#16a34a" stroke="#334155" stroke-width="0.7"/>
-          <circle cx="36" cy="44" r="2.2" fill="#16a34a" stroke="#334155" stroke-width="0.7"/>
-          <circle cx="48" cy="44" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
-          <circle cx="60" cy="44" r="2.2" fill="#dc2626" stroke="#334155" stroke-width="0.7"/>
-          <circle cx="72" cy="44" r="2.2" fill="#16a34a" stroke="#334155" stroke-width="0.7"/>
-          <circle cx="84" cy="44" r="2.2" fill="#16a34a" stroke="#334155" stroke-width="0.7"/>
-          <rect x="19" y="50" width="70" height="44" rx="2.5" fill="#0f172a" stroke="#334155" stroke-width="1.3"/>
-          <rect x="22" y="53" width="64" height="38" rx="1" fill="#090d16"/>
-          <polyline points="24,75 37,71 49,62 63,64 82,58" fill="none" stroke="#d91e36" stroke-width="1.8"/>
-          <polyline points="24,84 40,81 54,77 68,78 82,73" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
-          <circle cx="24" cy="102" r="2.3" fill="#0284c7" stroke="#334155" stroke-width="0.7"/>
-          <circle cx="36" cy="102" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
-          <circle cx="48" cy="102" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
-          <circle cx="60" cy="102" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
-          <circle cx="72" cy="102" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
-          <circle cx="84" cy="102" r="4.2" fill="#facc15" stroke="#ca8a04" stroke-width="0.8"/>
-          <circle cx="84" cy="102" r="2.6" fill="#dc2626"/>
-          <rect x="13" y="106" width="4.5" height="14" rx="1" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.7"/>
-          <circle cx="15.2" cy="115" r="1.2" fill="#dc2626"/>
-          <polygon points="54,108 51,113 57,113" fill="#facc15" stroke="#0f172a" stroke-width="0.6"/>
-          <rect x="48" y="114.5" width="12" height="11" rx="1.5" fill="#1e293b" stroke="#0f172a" stroke-width="0.8"/>
-          <rect x="50" y="119" width="8" height="2.4" rx="0.8" fill="#dc2626"/>
-          <text x="54" y="143" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="14" letter-spacing="1" fill="#0068a8">MZT</text>
-        </svg>
-        <div class="dcm-scene" id="dcmScene">
-          <div class="dcm-base"></div><div class="dcm-tiebar"></div><div class="dcm-tiebar bot"></div>
-          <div class="mold-half mold-fixed"><div class="ejector-pin p1"></div><div class="ejector-pin p2"></div><div class="ejector-pin p3"></div></div>
-          <div class="mold-half mold-moving"></div>
-          <div class="steam-jet up"></div>
-          <div class="steam-jet side"></div>
-          <div class="logo-reveal">
-            <svg viewBox="0 0 92 68" width="84" height="62">
-              <path d="M 14 38 L 19 20 C 21 12 28 8 38 8 L 76 8 L 73 19 L 38 19 C 33 19 30 21 29 25 L 27 32 L 34 32 L 19 42 L 9 32 L 16 32 Z" fill="#d91e36"/>
-              <path d="M 73 30 L 68 48 C 66 56 59 60 49 60 L 11 60 L 14 49 L 49 49 C 54 49 57 47 58 43 L 60 36 L 53 36 L 68 26 L 78 36 L 71 36 Z" fill="#0068a8"/>
-            </svg>
-          </div>
-        </div>
-        <svg class="side-tcu" viewBox="0 0 110 210">
-          <path d="M20 30 C2 30, 2 75, 0 75" fill="none" stroke="#475569" stroke-width="5"/><path d="M20 46 C5 46, 5 90, 0 90" fill="none" stroke="#0068a8" stroke-width="5"/>
-          <rect x="22" y="182" width="14" height="18" rx="3" fill="#0f172a"/><rect x="78" y="182" width="14" height="18" rx="3" fill="#0f172a"/>
-          <rect x="18" y="14" width="78" height="170" rx="6" fill="#334155" stroke="#64748b" stroke-width="2"/>
-          <rect x="24" y="20" width="66" height="136" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
-          <rect x="24" y="162" width="66" height="16" rx="2" fill="#f8fafc"/>
-          <rect x="32" y="28" width="50" height="32" rx="3" fill="#0f172a"/>
-          <rect x="37" y="34" width="26" height="6" rx="1" fill="#38bdf8"/><rect x="37" y="44" width="18" height="4" rx="1" fill="#4ade80"/><circle cx="74" cy="44" r="3" fill="#d91e36"/>
-          <circle cx="42" cy="78" r="9" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/><circle cx="42" cy="78" r="5" fill="#d91e36"/>
-          <rect x="80" y="72" width="4" height="22" rx="2" fill="#475569"/>
-          <line x1="32" y1="106" x2="82" y2="106" stroke="#94a3b8" stroke-width="2"/><line x1="32" y1="113" x2="82" y2="113" stroke="#94a3b8" stroke-width="2"/><line x1="32" y1="120" x2="82" y2="120" stroke="#94a3b8" stroke-width="2"/>
-          <circle cx="42" cy="140" r="7" fill="#fff" stroke="#1e293b" stroke-width="2"/><line x1="42" y1="140" x2="46" y2="136" stroke="#d91e36" stroke-width="1.5"/>
-          <circle cx="70" cy="140" r="7" fill="#fff" stroke="#1e293b" stroke-width="2"/><line x1="70" y1="140" x2="74" y2="137" stroke="#0068a8" stroke-width="1.5"/>
-        </svg>
-      </div>
-      <div class="btn-row">
-        <button class="btn-action" id="btnWinRestart">Nochmal spielen</button>
-        <button class="btn-action secondary" id="btnWinMenu">Hauptmenü</button>
-      </div>
-    </div>
-
-    <div class="overlay gameover" id="gameOverScreen">
-      <h1 id="gameOverTitle">BUS-STÖRUNG!</h1>
-      <p id="gameOverReason">Kommunikation unterbrochen.</p>
-      <div class="btn-row">
-        <button class="btn-action" id="btnGameOverRestart">Nochmal spielen</button>
-        <button class="btn-action secondary" id="btnGameOverMenu">Hauptmenü</button>
-      </div>
-    </div>
   </div>
   <div class="controls-area">
     <div class="touch-pad" id="touchPad"></div>
@@ -247,8 +134,135 @@
       </svg>
     </button>
   </div>
+
+  <div class="overlay show" id="menuScreen">
+    <h1>ROBAMAT INTERFACE ARENA</h1>
+    <div class="menu-grid">
+      <button class="menu-card" id="btnSolo" onclick="startSoloNow()">
+        <div><strong>Singleplayer</strong><span>Alleine alle 4 TCUs verbinden</span></div><span style="font-size:20px;">▶</span>
+      </button>
+      <button class="menu-card" id="btnCoop" onclick="unlockAudio();openLobby('coop')">
+        <div><strong>Coop (2 Spieler)</strong><span>Host (Weiß) &amp; P2 (Anthrazit) – Friendly Fire aktiv!</span></div><span style="font-size:20px;">👥</span>
+      </button>
+      <button class="menu-card" id="btnPvp" onclick="unlockAudio();openLobby('pvp')">
+        <div><strong>PvP Battle (2–4 Spieler)</strong><span>Grün vs. Blau vs. Rot vs. Pink – Last Cabinet Standing</span></div><span style="font-size:20px;">⚔️</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="overlay" id="lobbyScreen">
+    <h1 id="lobbyTitle">MULTIPLAYER LOBBY</h1>
+    <div class="lobby-box" id="lobbyRoleSelect">
+      <div class="lobby-sec-label">1. Spiel leiten (Host)</div>
+      <button class="btn-action" id="btnCreateRoom">Neuen Raum erstellen</button>
+      <div class="lobby-divider"></div>
+      <div class="lobby-sec-label">2. Spiel beitreten (Mitspieler)</div>
+      <div class="join-row">
+        <input type="text" id="roomCodeInput" maxlength="4" inputmode="numeric" placeholder="CODE">
+        <button class="btn-action" id="btnJoinRoom">Beitreten</button>
+      </div>
+      <button class="btn-action secondary" id="btnLobbyBack" onclick="cleanupNetwork();showScreen('menuScreen')">Zurück zum Menü</button>
+    </div>
+    <div class="lobby-box" id="lobbyRoomView" style="display:none;">
+      <div>Raum-Code an Mitspieler geben:</div>
+      <div class="code-badge" id="displayRoomCode">----</div>
+      <div class="player-list" id="lobbyPlayerList"></div>
+      <div class="countdown-banner" id="lobbyCountdown"></div>
+      <div class="btn-row">
+        <button class="btn-action" id="btnStartMatch" style="display:none;">Runde starten</button>
+        <button class="btn-action secondary" id="btnLeaveRoom" onclick="cleanupNetwork();showScreen('menuScreen')">Verlassen</button>
+      </div>
+    </div>
+  </div>
+  <div class="overlay win-theme" id="winScreen">
+    <div class="stage-win">
+      <svg class="side-tcu" viewBox="0 0 115 220">
+        <defs>
+          <radialGradient id="rgbGreen" cx="40%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#bbf7d0"/><stop offset="55%" stop-color="#22c55e"/><stop offset="100%" stop-color="#15803d"/>
+          </radialGradient>
+        </defs>
+        <path d="M98 92 C110 92, 110 85, 115 85" fill="none" stroke="#a855f7" stroke-width="3" stroke-dasharray="3 2"/>
+        <rect x="10" y="10" width="88" height="176" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1.6"/>
+        <rect x="10" y="186" width="88" height="24" rx="1.5" fill="#272d38" stroke="#0f172a" stroke-width="1.5"/>
+        <line x1="10" y1="189" x2="98" y2="189" stroke="#475569" stroke-width="1"/>
+        <rect x="74" y="14" width="19" height="6" rx="1" fill="#0068a8"/>
+        <path d="M17 28 L20 23 L30 23 L29 25 L21 25 L20 28 Z" fill="#d91e36"/>
+        <path d="M30 27 L28 31 L18 31 L19 29 L27 29 L28 27 Z" fill="#0068a8"/>
+        <text x="34" y="30.5" font-family="Arial Black, sans-serif" font-weight="900" font-size="9" fill="#0068a8">ROBAMAT</text>
+        <circle cx="54" cy="36.5" r="5.5" fill="rgba(34, 197, 94, 0.35)"/>
+        <circle cx="54" cy="36.5" r="2.8" fill="url(#rgbGreen)" stroke="#166534" stroke-width="0.7"/>
+        <circle cx="24" cy="44" r="2.2" fill="#16a34a" stroke="#334155" stroke-width="0.7"/>
+        <circle cx="36" cy="44" r="2.2" fill="#16a34a" stroke="#334155" stroke-width="0.7"/>
+        <circle cx="48" cy="44" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
+        <circle cx="60" cy="44" r="2.2" fill="#dc2626" stroke="#334155" stroke-width="0.7"/>
+        <circle cx="72" cy="44" r="2.2" fill="#16a34a" stroke="#334155" stroke-width="0.7"/>
+        <circle cx="84" cy="44" r="2.2" fill="#16a34a" stroke="#334155" stroke-width="0.7"/>
+        <rect x="19" y="50" width="70" height="44" rx="2.5" fill="#0f172a" stroke="#334155" stroke-width="1.3"/>
+        <rect x="22" y="53" width="64" height="38" rx="1" fill="#090d16"/>
+        <polyline points="24,75 37,71 49,62 63,64 82,58" fill="none" stroke="#d91e36" stroke-width="1.8"/>
+        <polyline points="24,84 40,81 54,77 68,78 82,73" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+        <circle cx="24" cy="102" r="2.3" fill="#0284c7" stroke="#334155" stroke-width="0.7"/>
+        <circle cx="36" cy="102" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
+        <circle cx="48" cy="102" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
+        <circle cx="60" cy="102" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
+        <circle cx="72" cy="102" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
+        <circle cx="84" cy="102" r="4.2" fill="#facc15" stroke="#ca8a04" stroke-width="0.8"/>
+        <circle cx="84" cy="102" r="2.6" fill="#dc2626"/>
+        <rect x="13" y="106" width="4.5" height="14" rx="1" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.7"/>
+        <circle cx="15.2" cy="115" r="1.2" fill="#dc2626"/>
+        <polygon points="54,108 51,113 57,113" fill="#facc15" stroke="#0f172a" stroke-width="0.6"/>
+        <rect x="48" y="114.5" width="12" height="11" rx="1.5" fill="#1e293b" stroke="#0f172a" stroke-width="0.8"/>
+        <rect x="50" y="119" width="8" height="2.4" rx="0.8" fill="#dc2626"/>
+        <text x="54" y="143" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="14" letter-spacing="1" fill="#0068a8">MZT</text>
+      </svg>
+      <div class="dcm-scene" id="dcmScene">
+        <div class="dcm-base"></div><div class="dcm-tiebar"></div><div class="dcm-tiebar bot"></div>
+        <div class="mold-half mold-fixed"><div class="ejector-pin p1"></div><div class="ejector-pin p2"></div><div class="ejector-pin p3"></div></div>
+        <div class="mold-half mold-moving"></div>
+        <div class="steam-jet up"></div>
+        <div class="steam-jet side"></div>
+        <div class="logo-reveal">
+          <svg viewBox="0 0 92 68" width="84" height="62">
+            <path d="M 14 38 L 19 20 C 21 12 28 8 38 8 L 76 8 L 73 19 L 38 19 C 33 19 30 21 29 25 L 27 32 L 34 32 L 19 42 L 9 32 L 16 32 Z" fill="#d91e36"/>
+            <path d="M 73 30 L 68 48 C 66 56 59 60 49 60 L 11 60 L 14 49 L 49 49 C 54 49 57 47 58 43 L 60 36 L 53 36 L 68 26 L 78 36 L 71 36 Z" fill="#0068a8"/>
+          </svg>
+        </div>
+      </div>
+      <svg class="side-tcu" viewBox="0 0 110 210">
+        <path d="M20 30 C2 30, 2 75, 0 75" fill="none" stroke="#475569" stroke-width="5"/><path d="M20 46 C5 46, 5 90, 0 90" fill="none" stroke="#0068a8" stroke-width="5"/>
+        <rect x="22" y="182" width="14" height="18" rx="3" fill="#0f172a"/><rect x="78" y="182" width="14" height="18" rx="3" fill="#0f172a"/>
+        <rect x="18" y="14" width="78" height="170" rx="6" fill="#334155" stroke="#64748b" stroke-width="2"/>
+        <rect x="24" y="20" width="66" height="136" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <rect x="24" y="162" width="66" height="16" rx="2" fill="#f8fafc"/>
+        <rect x="32" y="28" width="50" height="32" rx="3" fill="#0f172a"/>
+        <rect x="37" y="34" width="26" height="6" rx="1" fill="#38bdf8"/><rect x="37" y="44" width="18" height="4" rx="1" fill="#4ade80"/><circle cx="74" cy="44" r="3" fill="#d91e36"/>
+        <circle cx="42" cy="78" r="9" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/><circle cx="42" cy="78" r="5" fill="#d91e36"/>
+        <rect x="80" y="72" width="4" height="22" rx="2" fill="#475569"/>
+        <line x1="32" y1="106" x2="82" y2="106" stroke="#94a3b8" stroke-width="2"/><line x1="32" y1="113" x2="82" y2="113" stroke="#94a3b8" stroke-width="2"/><line x1="32" y1="120" x2="82" y2="120" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="42" cy="140" r="7" fill="#fff" stroke="#1e293b" stroke-width="2"/><line x1="42" y1="140" x2="46" y2="136" stroke="#d91e36" stroke-width="1.5"/>
+        <circle cx="70" cy="140" r="7" fill="#fff" stroke="#1e293b" stroke-width="2"/><line x1="70" y1="140" x2="74" y2="137" stroke="#0068a8" stroke-width="1.5"/>
+      </svg>
+    </div>
+    <div class="btn-row">
+      <button class="btn-action" id="btnWinRestart" onclick="unlockAudio();if(isHost)startMatchAsHost()">Nochmal spielen</button>
+      <button class="btn-action secondary" id="btnWinMenu" onclick="cleanupNetwork();showScreen('menuScreen')">Hauptmenü</button>
+    </div>
+  </div>
+
+  <div class="overlay gameover" id="gameOverScreen">
+    <h1 id="gameOverTitle">BUS-STÖRUNG!</h1>
+    <p id="gameOverReason">Kommunikation unterbrochen.</p>
+    <div class="btn-row">
+      <button class="btn-action" id="btnGameOverRestart" onclick="unlockAudio();if(isHost)startMatchAsHost()">Nochmal spielen</button>
+      <button class="btn-action secondary" id="btnGameOverMenu" onclick="cleanupNetwork();showScreen('menuScreen')">Hauptmenü</button>
+    </div>
+  </div>
 <script>
-window.onerror = function(msg, url, line) { document.getElementById('status').textContent = "Fehler Zeile " + line + ": " + msg; };
+window.onerror = function(msg, url, line) {
+  const s = document.getElementById('status');
+  if (s) s.textContent = "Fehler Zeile " + line + ": " + msg;
+};
 const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
 const statusEl = document.getElementById('status'), statsEl = document.getElementById('stats');
 const menuScreen = document.getElementById('menuScreen'), lobbyScreen = document.getElementById('lobbyScreen');
@@ -358,632 +372,176 @@ function drawInterfaceNode(c, r, b) {
   const topPt = toIso(c + 0.5, r + 0.5, 24);
   if (flash) { ctx.strokeStyle = 'rgba(216, 180, 254, 0.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(topPt.x, topPt.y + 8, 15, 0, 7); ctx.stroke(); }
 }
-function unlockAudio() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+function unlockAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}
+function playCapsuleBeep(step){if(!audioCtx)return;const n=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(step===3?1250:920,n);g.gain.setValueAtTime(0.24,n);g.gain.exponentialRampToValueAtTime(0.001,n+0.14);o.connect(g);g.connect(audioCtx.destination);o.start(n);o.stop(n+0.14);}
+function playExplosionSound(){if(!audioCtx)return;const n=audioCtx.currentTime,d=0.48,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(520,n);o.frequency.exponentialRampToValueAtTime(1400,n+0.16);o.frequency.exponentialRampToValueAtTime(320,n+d);g.gain.setValueAtTime(0.26,n);g.gain.exponentialRampToValueAtTime(0.001,n+d);o.connect(g);g.connect(audioCtx.destination);o.start(n);o.stop(n+d);}
+function playEnemyDefeatSound(){if(!audioCtx)return;const n=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(520,n);o.frequency.setValueAtTime(780,n+0.09);o.frequency.setValueAtTime(1040,n+0.18);g.gain.setValueAtTime(0.22,n);g.gain.exponentialRampToValueAtTime(0.01,n+0.30);o.connect(g);g.connect(audioCtx.destination);o.start(n);o.stop(n+0.30);}
+function playWinSound(){if(!audioCtx)return;[523.25,659.25,783.99,1046.50].forEach((f,i)=>{const n=audioCtx.currentTime+i*0.11,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.setValueAtTime(f,n);g.gain.setValueAtTime(0.25,n);g.gain.exponentialRampToValueAtTime(0.01,n+0.35);o.connect(g);g.connect(audioCtx.destination);o.start(n);o.stop(n+0.35);});}
+
+function showScreen(id){[menuScreen,lobbyScreen,winScreen,gameOverScreen].forEach(e=>e.classList.remove('show'));if(id)document.getElementById(id).classList.add('show');}
+function cleanupNetwork(){clearInterval(countdownTimer);countdownTimer=null;conns.forEach(c=>{try{c.close();}catch(e){}});conns=[];if(hostConn){try{hostConn.close();}catch(e){}hostConn=null;}if(peer){try{peer.destroy();}catch(e){}peer=null;}inMatch=false;gameOver=true;}
+function startSoloNow(){unlockAudio();cleanupNetwork();gameMode='solo';isHost=true;mySlot=0;lobbyPlayers=[{slot:0,theme:'white'}];startMatchAsHost();}
+function getLobbyThemes(){return gameMode==='coop'?['white','anthracite']:['green','blue','red','pink'];}
+
+function renderLobby(){
+  const maxP=gameMode==='coop'?2:4;
+  document.getElementById('lobbyPlayerList').innerHTML=lobbyPlayers.map(p=>{const th=CABINET_THEMES[p.theme]||CABINET_THEMES.white;return`<div><span class="p-dot" style="background:${th.dot}"></span>Spieler ${p.slot+1}: <strong>${th.label}</strong>${p.slot===mySlot?' (Du)':''}</div>`;}).join('')+`<div style="color:#64748b;font-size:12px;margin-top:4px;">Belegt: ${lobbyPlayers.length}/${maxP} Spieler</div>`;
+  const sb=document.getElementById('btnStartMatch');
+  if(isHost){sb.style.display='inline-block';sb.disabled=lobbyPlayers.length<2;}else sb.style.display='none';
 }
-function playCapsuleBeep(step) {
-  if (!audioCtx) return;
-  const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = 'sine'; osc.frequency.setValueAtTime(step === 3 ? 1250 : 920, now);
-  gain.gain.setValueAtTime(0.24, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.14);
+function broadcastLobby(){
+  const m={type:'lobby',mode:gameMode,players:lobbyPlayers,countdown:countdownSec};
+  conns.forEach(c=>{if(c.open)c.send(m);});renderLobby();
+  document.getElementById('lobbyCountdown').textContent=countdownSec>0?`Start in ${countdownSec}s...`:'';
 }
-function playExplosionSound() {
-  if (!audioCtx) return;
-  const now = audioCtx.currentTime, dur = 0.48, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(1400, now + 0.16); osc.frequency.exponentialRampToValueAtTime(320, now + dur);
-  gain.gain.setValueAtTime(0.26, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + dur);
+function startPvpCountdown(){
+  if(countdownTimer)return;countdownSec=5;broadcastLobby();
+  countdownTimer=setInterval(()=>{countdownSec--;broadcastLobby();if(countdownSec<=0){clearInterval(countdownTimer);countdownTimer=null;startMatchAsHost();}},1000);
 }
-function playEnemyDefeatSound() {
-  if (!audioCtx) return;
-  const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = 'sine'; osc.frequency.setValueAtTime(520, now); osc.frequency.setValueAtTime(780, now + 0.09); osc.frequency.setValueAtTime(1040, now + 0.18);
-  gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.30);
-  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.30);
-}
-function playWinSound() {
-  if (!audioCtx) return;
-  [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
-    const now = audioCtx.currentTime + idx * 0.11, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
-    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.35);
-  });
+function openLobby(mode){
+  cleanupNetwork();gameMode=mode;
+  document.getElementById('lobbyTitle').textContent=mode==='coop'?'COOP LOBBY (2 SPIELER)':'PVP LOBBY (2–4 SPIELER)';
+  document.getElementById('lobbyRoleSelect').style.display='flex';document.getElementById('lobbyRoomView').style.display='none';
+  document.getElementById('lobbyCountdown').textContent='';showScreen('lobbyScreen');
 }
 
-function showScreen(id) {
-  [menuScreen, lobbyScreen, winScreen, gameOverScreen].forEach(el => el.classList.remove('show'));
-  if (id) document.getElementById(id).classList.add('show');
-}
-
-function cleanupNetwork() {
-  clearInterval(countdownTimer); countdownTimer = null;
-  conns.forEach(c => { try { c.close(); } catch(e){} }); conns = [];
-  if (hostConn) { try { hostConn.close(); } catch(e){} hostConn = null; }
-  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
-  inMatch = false; gameOver = true;
-}
-
-function getLobbyThemes() {
-  return gameMode === 'coop' ? ['white', 'anthracite'] : ['green', 'blue', 'red', 'pink'];
-}
-
-function renderLobby() {
-  const maxP = gameMode === 'coop' ? 2 : 4;
-  const listEl = document.getElementById('lobbyPlayerList');
-  listEl.innerHTML = lobbyPlayers.map(p => {
-    const th = CABINET_THEMES[p.theme] || CABINET_THEMES.white;
-    return `<div><span class="p-dot" style="background:${th.dot}"></span>Spieler ${p.slot + 1}: <strong>${th.label}</strong>${p.slot === mySlot ? ' (Du)' : ''}</div>`;
-  }).join('') + `<div style="color:#64748b;font-size:12px;margin-top:4px;">Belegt: ${lobbyPlayers.length}/${maxP} Spieler</div>`;
-  const startBtn = document.getElementById('btnStartMatch');
-  if (isHost) {
-    startBtn.style.display = 'inline-block';
-    startBtn.disabled = lobbyPlayers.length < 2;
-  } else {
-    startBtn.style.display = 'none';
-  }
-}
-
-function broadcastLobby() {
-  const msg = { type: 'lobby', mode: gameMode, players: lobbyPlayers, countdown: countdownSec };
-  conns.forEach(c => { if (c.open) c.send(msg); });
-  renderLobby();
-  document.getElementById('lobbyCountdown').textContent = countdownSec > 0 ? `Start in ${countdownSec}s...` : '';
-}
-
-function startPvpCountdown() {
-  if (countdownTimer) return;
-  countdownSec = 5;
-  broadcastLobby();
-  countdownTimer = setInterval(() => {
-    countdownSec--;
-    broadcastLobby();
-    if (countdownSec <= 0) {
-      clearInterval(countdownTimer); countdownTimer = null;
-      startMatchAsHost();
-    }
-  }, 1000);
-}
-
-function openLobby(mode) {
-  cleanupNetwork();
-  gameMode = mode;
-  document.getElementById('lobbyTitle').textContent = mode === 'coop' ? 'COOP LOBBY (2 SPIELER)' : 'PVP LOBBY (2–4 SPIELER)';
-  document.getElementById('lobbyRoleSelect').style.display = 'flex';
-  document.getElementById('lobbyRoomView').style.display = 'none';
-  document.getElementById('lobbyCountdown').textContent = '';
-  showScreen('lobbyScreen');
-}
-
-document.getElementById('btnSolo').onclick = () => { unlockAudio(); cleanupNetwork(); gameMode = 'solo'; isHost = true; mySlot = 0; lobbyPlayers = [{ slot: 0, theme: 'white' }]; startMatchAsHost(); };
-document.getElementById('btnCoop').onclick = () => { unlockAudio(); openLobby('coop'); };
-document.getElementById('btnPvp').onclick = () => { unlockAudio(); openLobby('pvp'); };
-document.getElementById('btnLobbyBack').onclick = () => { cleanupNetwork(); showScreen('menuScreen'); };
-document.getElementById('btnLeaveRoom').onclick = () => { cleanupNetwork(); showScreen('menuScreen'); };
-document.getElementById('btnMenu').onclick = () => { cleanupNetwork(); showScreen('menuScreen'); };
-document.getElementById('btnWinMenu').onclick = () => { cleanupNetwork(); showScreen('menuScreen'); };
-document.getElementById('btnGameOverMenu').onclick = () => { cleanupNetwork(); showScreen('menuScreen'); };
-
-document.getElementById('btnCreateRoom').onclick = () => {
-  unlockAudio();
-  document.getElementById('lobbyRoleSelect').style.display = 'none';
-  document.getElementById('lobbyRoomView').style.display = 'flex';
-  document.getElementById('displayRoomCode').textContent = 'Lädt...';
-
-  window.loadPeerLib(ok => {
-    if (!ok) { alert('Keine Verbindung zum Multiplayer-Server möglich.'); cleanupNetwork(); showScreen('menuScreen'); return; }
-    isHost = true; mySlot = 0;
-    roomCode = String(Math.floor(1000 + Math.random() * 9000));
-    document.getElementById('displayRoomCode').textContent = 'Verbinde...';
-    const themes = getLobbyThemes();
-    lobbyPlayers = [{ slot: 0, theme: themes[0] }];
-    renderLobby();
-
-    peer = new Peer('robamat-' + gameMode + '-' + roomCode);
-    peer.on('open', () => { document.getElementById('displayRoomCode').textContent = roomCode; });
-    peer.on('error', err => { alert('Verbindungsfehler: ' + err.type); cleanupNetwork(); showScreen('menuScreen'); });
-    peer.on('connection', conn => {
-      const maxP = gameMode === 'coop' ? 2 : 4;
-      if (lobbyPlayers.length >= maxP || inMatch) { conn.on('open', () => { conn.send({ type: 'full' }); setTimeout(() => conn.close(), 300); }); return; }
-      const slot = lobbyPlayers.length;
-      conn.slot = slot;
-      conns.push(conn);
-      lobbyPlayers.push({ slot: slot, theme: themes[slot] });
-      conn.on('open', () => {
-        conn.send({ type: 'welcome', slot: slot, mode: gameMode });
-        broadcastLobby();
-        if (gameMode === 'pvp' && lobbyPlayers.length === 4) startPvpCountdown();
-      });
-      conn.on('data', data => handleClientPacket(conn.slot, data));
-      conn.on('close', () => {
-        conns = conns.filter(c => c !== conn);
-        if (!inMatch) {
-          lobbyPlayers = lobbyPlayers.filter(p => p.slot !== conn.slot);
-          clearInterval(countdownTimer); countdownTimer = null; countdownSec = 0;
-          broadcastLobby();
-        } else if (players[conn.slot]) {
-          players[conn.slot].alive = false;
-        }
-      });
-    });
-  });
-};
-document.getElementById('btnJoinRoom').onclick = () => {
-  unlockAudio();
-  const code = document.getElementById('roomCodeInput').value.trim();
-  if (code.length !== 4) { alert('Bitte 4-stelligen Raum-Code eingeben!'); return; }
-  document.getElementById('lobbyRoleSelect').style.display = 'none';
-  document.getElementById('lobbyRoomView').style.display = 'flex';
-  document.getElementById('displayRoomCode').textContent = code;
-  document.getElementById('lobbyPlayerList').innerHTML = '<div>Lade Multiplayer-Modul...</div>';
-
-  window.loadPeerLib(ok => {
-    if (!ok) { alert('Keine Verbindung zum Multiplayer-Server möglich.'); cleanupNetwork(); showScreen('menuScreen'); return; }
-    isHost = false; roomCode = code;
-    document.getElementById('lobbyPlayerList').innerHTML = '<div>Verbinde mit Host...</div>';
-
-    peer = new Peer();
-    peer.on('error', err => { alert('Raum nicht gefunden oder Verbindungsfehler: ' + err.type); cleanupNetwork(); showScreen('menuScreen'); });
-    peer.on('open', () => {
-      hostConn = peer.connect('robamat-' + gameMode + '-' + code);
-      hostConn.on('data', data => {
-        if (data.type === 'full') { alert('Raum ist voll oder läuft bereits!'); cleanupNetwork(); showScreen('menuScreen'); }
-        else if (data.type === 'welcome') { mySlot = data.slot; gameMode = data.mode; }
-        else if (data.type === 'lobby') {
-          lobbyPlayers = data.players;
-          document.getElementById('lobbyCountdown').textContent = data.countdown > 0 ? `Start in ${data.countdown}s...` : '';
-          renderLobby();
-        } else if (data.type === 'state') {
-          applyStatePacket(data);
-        } else if (data.type === 'sfx') {
-          if (data.sound === 'beep') playCapsuleBeep(data.step);
-          else if (data.sound === 'boom') playExplosionSound();
-          else if (data.sound === 'defeat') playEnemyDefeatSound();
-        } else if (data.type === 'end') {
-          handleEndPacket(data);
-        }
-      });
-      hostConn.on('close', () => { if (inMatch && !gameOver) { alert('Verbindung zum Host getrennt.'); cleanupNetwork(); showScreen('menuScreen'); } });
+document.getElementById('btnCreateRoom').onclick=()=>{
+  unlockAudio();document.getElementById('lobbyRoleSelect').style.display='none';document.getElementById('lobbyRoomView').style.display='flex';
+  document.getElementById('displayRoomCode').textContent='Lädt...';
+  window.loadPeerLib(ok=>{
+    if(!ok){alert('Keine Verbindung zum Multiplayer-Server.');cleanupNetwork();showScreen('menuScreen');return;}
+    isHost=true;mySlot=0;roomCode=String(Math.floor(1000+Math.random()*9000));
+    document.getElementById('displayRoomCode').textContent='Verbinde...';
+    const themes=getLobbyThemes();lobbyPlayers=[{slot:0,theme:themes[0]}];renderLobby();
+    peer=new Peer('robamat-'+gameMode+'-'+roomCode);
+    peer.on('open',()=>{document.getElementById('displayRoomCode').textContent=roomCode;});
+    peer.on('error',err=>{alert('Fehler: '+err.type);cleanupNetwork();showScreen('menuScreen');});
+    peer.on('connection',conn=>{
+      const maxP=gameMode==='coop'?2:4;
+      if(lobbyPlayers.length>=maxP||inMatch){conn.on('open',()=>{conn.send({type:'full'});setTimeout(()=>conn.close(),300);});return;}
+      const slot=lobbyPlayers.length;conn.slot=slot;conns.push(conn);lobbyPlayers.push({slot:slot,theme:themes[slot]});
+      conn.on('open',()=>{conn.send({type:'welcome',slot:slot,mode:gameMode});broadcastLobby();if(gameMode==='pvp'&&lobbyPlayers.length===4)startPvpCountdown();});
+      conn.on('data',d=>handleClientPacket(conn.slot,d));
+      conn.on('close',()=>{conns=conns.filter(c=>c!==conn);if(!inMatch){lobbyPlayers=lobbyPlayers.filter(p=>p.slot!==conn.slot);clearInterval(countdownTimer);countdownTimer=null;countdownSec=0;broadcastLobby();}else if(players[conn.slot])players[conn.slot].alive=false;});
     });
   });
 };
 
-document.getElementById('btnStartMatch').onclick = () => { if (isHost && lobbyPlayers.length >= 2) startMatchAsHost(); };
-document.getElementById('btnWinRestart').onclick = () => { unlockAudio(); if (isHost) startMatchAsHost(); };
-document.getElementById('btnGameOverRestart').onclick = () => { unlockAudio(); if (isHost) startMatchAsHost(); };
-
-const keys = {};
-window.addEventListener('keydown', e => {
-  unlockAudio(); keys[e.code] = true;
-  if (e.code === 'Space' && inMatch && !gameOver) triggerLocalBomb();
-});
-window.addEventListener('keyup', e => keys[e.code] = false);
-
-function getIsoSwipeDir(dx, dy) {
-  if (dx >= 0 && dy < 0) return { dr: -1, dc: 0 };
-  if (dx < 0 && dy >= 0) return { dr: 1, dc: 0 };
-  if (dx < 0 && dy < 0) return { dr: 0, dc: -1 };
-  return { dr: 0, dc: 1 };
-}
-
-const touchPad = document.getElementById('touchPad');
-let anchorX = 0, anchorY = 0, activeTouchId = null;
-touchPad.addEventListener('touchstart', e => {
-  e.preventDefault(); unlockAudio();
-  const t = e.changedTouches.item(0);
-  if (activeTouchId === null && t) { activeTouchId = t.identifier; anchorX = t.clientX; anchorY = t.clientY; touchPad.classList.add('active'); }
-}, { passive: false });
-touchPad.addEventListener('touchmove', e => {
-  e.preventDefault();
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    const t = e.changedTouches.item(i);
-    if (t && t.identifier === activeTouchId) {
-      const dx = t.clientX - anchorX, dy = t.clientY - anchorY, dist = Math.hypot(dx, dy);
-      if (dist >= 16) {
-        touchDir = getIsoSwipeDir(dx, dy);
-        if (dist > 42) { anchorX = t.clientX - (dx / dist) * 26; anchorY = t.clientY - (dy / dist) * 26; }
-      }
-    }
-  }
-}, { passive: false });
-function endTouch(e) {
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    const t = e.changedTouches.item(i);
-    if (t && t.identifier === activeTouchId) { activeTouchId = null; touchDir = null; touchPad.classList.remove('active'); }
-  }
-}
-touchPad.addEventListener('touchend', endTouch);
-touchPad.addEventListener('touchcancel', endTouch);
-document.getElementById('btnBomb').addEventListener('touchstart', e => { e.preventDefault(); unlockAudio(); if (inMatch && !gameOver) triggerLocalBomb(); }, { passive: false });
-document.getElementById('btnBomb').addEventListener('click', () => { unlockAudio(); if (inMatch && !gameOver) triggerLocalBomb(); });
-const SPAWN_CORNERS = [
-  { r: 1, c: 1 },
-  { r: ROWS - 2, c: COLS - 2 },
-  { r: 1, c: COLS - 2 },
-  { r: ROWS - 2, c: 1 }
-];
-
-function isSafeSpawn(r, c) {
-  return SPAWN_CORNERS.some(sp => Math.abs(sp.r - r) + Math.abs(sp.c - c) <= 2);
-}
-
-function broadcastSfx(sound, step = 0) {
-  if (sound === 'beep') playCapsuleBeep(step);
-  else if (sound === 'boom') playExplosionSound();
-  else if (sound === 'defeat') playEnemyDefeatSound();
-  if (isHost && conns.length) conns.forEach(c => { if (c.open) c.send({ type: 'sfx', sound: sound, step: step }); });
-}
-
-function updateHUD() {
-  const me = players[mySlot];
-  if (!me) return;
-  if (gameMode === 'pvp') {
-    const aliveCnt = players.filter(p => p.alive).length;
-    statsEl.textContent = `Ports: ${me.maxBombs} | Reichweite: ${me.bombRange} | Aktiv: ${aliveCnt}/${players.length} Schränke`;
-  } else {
-    statsEl.textContent = `Daten-Ports: ${me.maxBombs} | Reichweite: ${me.bombRange} | Verbunden: ${dockedUnits.length}/4`;
-  }
-}
-
-function triggerWin() {
-  if (gameOver) return;
-  gameOver = true;
-  statusEl.textContent = "Schnittstellenverbindung aktiv!";
-  playWinSound();
-  const scene = document.getElementById('dcmScene');
-  scene.classList.remove('closed', 'steaming', 'revealed');
-  showScreen('winScreen');
-  setTimeout(() => scene.classList.add('closed'), 200);
-  setTimeout(() => { scene.classList.add('steaming'); playExplosionSound(); }, 950);
-  setTimeout(() => { scene.classList.remove('closed'); scene.classList.add('revealed'); }, 1850);
-  if (isHost) {
-    document.getElementById('btnWinRestart').style.display = 'inline-block';
-    conns.forEach(c => { if (c.open) c.send({ type: 'end', kind: 'win' }); });
-  } else {
-    document.getElementById('btnWinRestart').style.display = 'none';
-  }
-}
-
-function triggerMatchEnd(title, reason, isVictory = false) {
-  if (gameOver) return;
-  gameOver = true;
-  statusEl.textContent = title;
-  gameOverTitle.textContent = title;
-  gameOverTitle.style.color = isVictory ? '#38bdf8' : '#ef4444';
-  gameOverReason.textContent = reason;
-  showScreen('gameOverScreen');
-  if (isVictory) playWinSound();
-  if (isHost) {
-    document.getElementById('btnGameOverRestart').style.display = 'inline-block';
-    conns.forEach(c => { if (c.open) c.send({ type: 'end', kind: 'over', title: title, reason: reason, isVictory: isVictory }); });
-  } else {
-    document.getElementById('btnGameOverRestart').style.display = 'none';
-  }
-}
-
-function handleEndPacket(data) {
-  if (data.kind === 'win') triggerWin();
-  else triggerMatchEnd(data.title, data.reason, data.isVictory);
-}
-
-function startMatchAsHost() {
-  clearInterval(countdownTimer); countdownTimer = null;
-  grid = []; powerups = []; bombs = []; flames = []; enemies = []; dockedUnits = []; dockAnim = null; players = [];
-  gameOver = false; inMatch = true; touchDir = null;
-  showScreen(null);
-  statusEl.textContent = gameMode === 'pvp' ? "PvP-Arena: Schalte alle anderen Schränke aus!" : "Verbinde alle TCUs über die Schnittstelle!";
-
-  let openSpots = [];
-  for (let r = 0; r < ROWS; r++) {
-    let row = [];
-    for (let c = 0; c < COLS; c++) {
-      if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1 || (r % 2 === 0 && c % 2 === 0)) row.push(1);
-      else if (isSafeSpawn(r, c)) row.push(0);
-      else if (Math.random() < 0.62) {
-        row.push(2);
-        if (Math.random() < 0.28) powerups.push({ r: r, c: c, type: Math.random() < 0.5 ? 'bomb' : 'range' });
-      } else {
-        row.push(0);
-        if (r > 3 && c > 3) openSpots.push({ r: r, c: c });
-      }
-    }
-    grid.push(row);
-  }
-
-  const themes = getLobbyThemes();
-  lobbyPlayers.forEach((lp, idx) => {
-    const sp = SPAWN_CORNERS[idx % 4];
-    players.push({
-      slot: lp.slot, theme: lp.theme || themes[idx],
-      r: sp.r, c: sp.c, x: (sp.c + 0.5) * TILE, y: (sp.r + 0.5) * TILE,
-      targetX: (sp.c + 0.5) * TILE, targetY: (sp.r + 0.5) * TILE,
-      moving: false, radius: 13, speed: PLAYER_SPEED, maxBombs: 1, bombRange: 2,
-      alive: true, inputDir: null, wantBomb: false
+document.getElementById('btnJoinRoom').onclick=()=>{
+  unlockAudio();const code=document.getElementById('roomCodeInput').value.trim();
+  if(code.length!==4){alert('Bitte 4-stelligen Code eingeben!');return;}
+  document.getElementById('lobbyRoleSelect').style.display='none';document.getElementById('lobbyRoomView').style.display='flex';
+  document.getElementById('displayRoomCode').textContent=code;document.getElementById('lobbyPlayerList').innerHTML='<div>Lade...</div>';
+  window.loadPeerLib(ok=>{
+    if(!ok){alert('Keine Verbindung zum Multiplayer-Server.');cleanupNetwork();showScreen('menuScreen');return;}
+    isHost=false;roomCode=code;document.getElementById('lobbyPlayerList').innerHTML='<div>Verbinde...</div>';
+    peer=new Peer();peer.on('error',err=>{alert('Raum nicht gefunden: '+err.type);cleanupNetwork();showScreen('menuScreen');});
+    peer.on('open',()=>{
+      hostConn=peer.connect('robamat-'+gameMode+'-'+code);
+      hostConn.on('data',d=>{
+        if(d.type==='full'){alert('Raum voll oder läuft bereits!');cleanupNetwork();showScreen('menuScreen');}
+        else if(d.type==='welcome'){mySlot=d.slot;gameMode=d.mode;}
+        else if(d.type==='lobby'){lobbyPlayers=d.players;document.getElementById('lobbyCountdown').textContent=d.countdown>0?`Start in ${d.countdown}s...`:'';renderLobby();}
+        else if(d.type==='state')applyStatePacket(d);
+        else if(d.type==='sfx'){if(d.sound==='beep')playCapsuleBeep(d.step);else if(d.sound==='boom')playExplosionSound();else if(d.sound==='defeat')playEnemyDefeatSound();}
+        else if(d.type==='end')handleEndPacket(d);
+      });
+      hostConn.on('close',()=>{if(inMatch&&!gameOver){alert('Verbindung getrennt.');cleanupNetwork();showScreen('menuScreen');}});
     });
   });
+};
 
-  if (gameMode !== 'pvp') {
-    openSpots.sort(() => Math.random() - 0.5);
-    openSpots.slice(0, 4).forEach(s => enemies.push({ x: (s.c + 0.5) * TILE, y: (s.r + 0.5) * TILE, radius: 13, speed: ENEMY_SPEED, dir: Math.floor(Math.random() * 4) }));
-  }
+document.getElementById('btnStartMatch').onclick=()=>{if(isHost&&lobbyPlayers.length>=2)startMatchAsHost();};
+const keys={};window.addEventListener('keydown',e=>{unlockAudio();keys[e.code]=true;if(e.code==='Space'&&inMatch&&!gameOver)triggerLocalBomb();});window.addEventListener('keyup',e=>keys[e.code]=false);
+function getIsoSwipeDir(dx,dy){if(dx>=0&&dy<0)return{dr:-1,dc:0};if(dx<0&&dy>=0)return{dr:1,dc:0};if(dx<0&&dy<0)return{dr:0,dc:-1};return{dr:0,dc:1};}
+const touchPad=document.getElementById('touchPad');let anchorX=0,anchorY=0,activeTouchId=null;
+touchPad.addEventListener('touchstart',e=>{e.preventDefault();unlockAudio();const t=e.changedTouches.item(0);if(activeTouchId===null&&t){activeTouchId=t.identifier;anchorX=t.clientX;anchorY=t.clientY;touchPad.classList.add('active');}},{passive:false});
+touchPad.addEventListener('touchmove',e=>{e.preventDefault();for(let i=0;i<e.changedTouches.length;i++){const t=e.changedTouches.item(i);if(t&&t.identifier===activeTouchId){const dx=t.clientX-anchorX,dy=t.clientY-anchorY,dist=Math.hypot(dx,dy);if(dist>=16){touchDir=getIsoSwipeDir(dx,dy);if(dist>42){anchorX=t.clientX-(dx/dist)*26;anchorY=t.clientY-(dy/dist)*26;}}}}},{passive:false});
+function endTouch(e){for(let i=0;i<e.changedTouches.length;i++){const t=e.changedTouches.item(i);if(t&&t.identifier===activeTouchId){activeTouchId=null;touchDir=null;touchPad.classList.remove('active');}}}
+touchPad.addEventListener('touchend',endTouch);touchPad.addEventListener('touchcancel',endTouch);
+document.getElementById('btnBomb').addEventListener('touchstart',e=>{e.preventDefault();unlockAudio();if(inMatch&&!gameOver)triggerLocalBomb();},{passive:false});
+document.getElementById('btnBomb').addEventListener('click',()=>{unlockAudio();if(inMatch&&!gameOver)triggerLocalBomb();});
+const SPAWN_CORNERS=[{r:1,c:1},{r:ROWS-2,c:COLS-2},{r:1,c:COLS-2},{r:ROWS-2,c:1}];
+function isSafeSpawn(r,c){return SPAWN_CORNERS.some(sp=>Math.abs(sp.r-r)+Math.abs(sp.c-c)<=2);}
+function broadcastSfx(s,st=0){if(s==='beep')playCapsuleBeep(st);else if(s==='boom')playExplosionSound();else if(s==='defeat')playEnemyDefeatSound();if(isHost&&conns.length)conns.forEach(c=>{if(c.open)c.send({type:'sfx',sound:s,step:st});});}
+function updateHUD(){const me=players[mySlot];if(!me)return;if(gameMode==='pvp')statsEl.textContent=`Ports: ${me.maxBombs} | Reichweite: ${me.bombRange} | Aktiv: ${players.filter(p=>p.alive).length}/${players.length}`;else statsEl.textContent=`Daten-Ports: ${me.maxBombs} | Reichweite: ${me.bombRange} | Verbunden: ${dockedUnits.length}/4`;}
+
+function triggerWin(){
+  if(gameOver)return;gameOver=true;statusEl.textContent="Schnittstellenverbindung aktiv!";playWinSound();
+  const s=document.getElementById('dcmScene');s.classList.remove('closed','steaming','revealed');showScreen('winScreen');
+  setTimeout(()=>s.classList.add('closed'),200);setTimeout(()=>{s.classList.add('steaming');playExplosionSound();},950);setTimeout(()=>{s.classList.remove('closed');s.classList.add('revealed');},1850);
+  if(isHost){document.getElementById('btnWinRestart').style.display='inline-block';conns.forEach(c=>{if(c.open)c.send({type:'end',kind:'win'});});}else document.getElementById('btnWinRestart').style.display='none';
+}
+function triggerMatchEnd(t,r,v=false){
+  if(gameOver)return;gameOver=true;statusEl.textContent=t;gameOverTitle.textContent=t;gameOverTitle.style.color=v?'#38bdf8':'#ef4444';gameOverReason.textContent=r;showScreen('gameOverScreen');if(v)playWinSound();
+  if(isHost){document.getElementById('btnGameOverRestart').style.display='inline-block';conns.forEach(c=>{if(c.open)c.send({type:'end',kind:'over',title:t,reason:r,isVictory:v});});}else document.getElementById('btnGameOverRestart').style.display='none';
+}
+function handleEndPacket(d){if(d.kind==='win')triggerWin();else triggerMatchEnd(d.title,d.reason,d.isVictory);}
+
+function startMatchAsHost(){
+  clearInterval(countdownTimer);countdownTimer=null;grid=[];powerups=[];bombs=[];flames=[];enemies=[];dockedUnits=[];dockAnim=null;players=[];gameOver=false;inMatch=true;touchDir=null;showScreen(null);
+  statusEl.textContent=gameMode==='pvp'?"PvP-Arena: Schalte alle anderen Schränke aus!":"Verbinde alle TCUs über die Schnittstelle!";
+  let openSpots=[];
+  for(let r=0;r<ROWS;r++){let row=[];for(let c=0;c<COLS;c++){if(r===0||r===ROWS-1||c===0||c===COLS-1||(r%2===0&&c%2===0))row.push(1);else if(isSafeSpawn(r,c))row.push(0);else if(Math.random()<0.62){row.push(2);if(Math.random()<0.28)powerups.push({r:r,c:c,type:Math.random()<0.5?'bomb':'range'});}else{row.push(0);if(r>3&&c>3)openSpots.push({r:r,c:c});}}grid.push(row);}
+  const themes=getLobbyThemes();
+  lobbyPlayers.forEach((lp,i)=>{const sp=SPAWN_CORNERS[i%4];players.push({slot:lp.slot,theme:lp.theme||themes[i],r:sp.r,c:sp.c,x:(sp.c+0.5)*TILE,y:(sp.r+0.5)*TILE,targetX:(sp.c+0.5)*TILE,targetY:(sp.r+0.5)*TILE,moving:false,radius:13,speed:PLAYER_SPEED,maxBombs:1,bombRange:2,alive:true,inputDir:null,wantBomb:false});});
+  if(gameMode!=='pvp'){openSpots.sort(()=>Math.random()-0.5);openSpots.slice(0,4).forEach(s=>enemies.push({x:(s.c+0.5)*TILE,y:(s.r+0.5)*TILE,radius:13,speed:ENEMY_SPEED,dir:Math.floor(Math.random()*4)}));}
+  updateHUD();broadcastState();
+}
+
+function handleClientPacket(slot,d){const p=players.find(pl=>pl.slot===slot);if(p&&d.type==='input'){p.inputDir=d.dir;if(d.bomb)p.wantBomb=true;}}
+function getLocalDir(){if(keys['ArrowUp']||keys['KeyW'])return{dr:-1,dc:0};if(keys['ArrowDown']||keys['KeyS'])return{dr:1,dc:0};if(keys['ArrowLeft']||keys['KeyA'])return{dr:0,dc:-1};if(keys['ArrowRight']||keys['KeyD'])return{dr:0,dc:1};return touchDir;}
+function triggerLocalBomb(){const me=players[mySlot];if(!me||!me.alive||dockAnim)return;if(isHost)placeBombForPlayer(me);else if(hostConn&&hostConn.open)hostConn.send({type:'input',dir:getLocalDir(),bomb:true});}
+function hasBombAt(r,c){return bombs.some(b=>b.r===r&&b.c===c);}
+function isWalkable(r,c){return r>=0&&r<ROWS&&c>=0&&c<COLS&&grid[r][c]===0&&!hasBombAt(r,c);}
+function placeBombForPlayer(p){if(bombs.filter(b=>b.owner===p.slot).length>=p.maxBombs)return;const c=Math.floor(p.x/TILE),r=Math.floor(p.y/TILE);if(!hasBombAt(r,c))bombs.push({owner:p.slot,r:r,c:c,timer:300,beeps:0,flash:0,range:p.bombRange});}
+function canEnemyMove(x,y,rad){const m=rad-2;return[{x:x-m,y:y-m},{x:x+m,y:y-m},{x:x-m,y:y+m},{x:x+m,y:y+m}].every(p=>{const c=Math.floor(p.x/TILE),r=Math.floor(p.y/TILE);return grid[r][c]===0&&!hasBombAt(r,c);});}
+function explode(b){const idx=bombs.indexOf(b);if(idx>-1)bombs.splice(idx,1);broadcastSfx('boom');[{dr:0,dc:0},{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}].forEach(d=>{const st=(d.dr===0&&d.dc===0)?0:b.range;for(let i=(d.dr===0&&d.dc===0?0:1);i<=st;i++){const nr=b.r+d.dr*i,nc=b.c+d.dc*i;if(nr<0||nr>=ROWS||nc<0||nc>=COLS||grid[nr][nc]===1)break;flames.push({r:nr,c:nc,timer:30});const o=bombs.find(x=>x.r===nr&&x.c===nc);if(o)explode(o);if(grid[nr][nc]===2){grid[nr][nc]=0;break;}}});}
+
+let netTick=0,lastSentDir='';
+function broadcastState(){if(!isHost||!conns.length)return;const pkt={type:'state',mode:gameMode,status:statusEl.textContent,grid:grid,powerups:powerups,bombs:bombs,flames:flames,enemies:enemies,dockedUnits:dockedUnits,dockAnim:dockAnim,players:players};conns.forEach(c=>{if(c.open)c.send(pkt);});}
+function applyStatePacket(p){if(!inMatch){inMatch=true;gameOver=false;showScreen(null);}gameMode=p.mode;statusEl.textContent=p.status;grid=p.grid;powerups=p.powerups;bombs=p.bombs;flames=p.flames;enemies=p.enemies;dockedUnits=p.dockedUnits;dockAnim=p.dockAnim;players=p.players;updateHUD();}
+function update(dt){
+  if(!inMatch||gameOver)return;
+  if(!isHost){const d=getLocalDir(),sig=JSON.stringify(d);if(hostConn&&hostConn.open&&(sig!==lastSentDir||netTick++%4===0)){lastSentDir=sig;hostConn.send({type:'input',dir:d,bomb:false});}return;}
+  if(players[mySlot])players[mySlot].inputDir=getLocalDir();
+  if(dockAnim){const t=dockAnim.pts[dockAnim.step],dx=t.x-dockAnim.x,dy=t.y-dockAnim.y,dist=Math.hypot(dx,dy),ms=0.24*dt;if(dist<=ms){dockAnim.x=t.x;dockAnim.y=t.y;dockAnim.step++;if(dockAnim.step>=dockAnim.pts.length){dockedUnits.push({gx:dockAnim.x,gy:dockAnim.y});dockAnim=null;updateHUD();if(enemies.length===0){triggerWin();return;}else statusEl.textContent="TCU gekoppelt! ("+dockedUnits.length+"/4)";}}else{dockAnim.x+=(dx/dist)*ms;dockAnim.y+=(dy/dist)*ms;}if(netTick++%2===0)broadcastState();return;}
+  players.forEach(p=>{if(!p.alive)return;if(p.wantBomb){p.wantBomb=false;placeBombForPlayer(p);}const ps=p.speed*dt;if(!p.moving){const d=p.inputDir;if(d&&isWalkable(p.r+d.dr,p.c+d.dc)){p.r+=d.dr;p.c+=d.dc;p.targetX=(p.c+0.5)*TILE;p.targetY=(p.r+0.5)*TILE;p.moving=true;}}if(p.moving){const dx=p.targetX-p.x,dy=p.targetY-p.y,dist=Math.hypot(dx,dy);if(dist<=ps){p.x=p.targetX;p.y=p.targetY;p.moving=false;const d=p.inputDir;if(d&&isWalkable(p.r+d.dr,p.c+d.dc)){p.r+=d.dr;p.c+=d.dc;p.targetX=(p.c+0.5)*TILE;p.targetY=(p.r+0.5)*TILE;p.moving=true;}}else{p.x+=(dx/dist)*ps;p.y+=(dy/dist)*ps;}}const pc=Math.floor(p.x/TILE),pr=Math.floor(p.y/TILE);for(let i=powerups.length-1;i>=0;i--){const pu=powerups[i];if(grid[pu.r][pu.c]===0&&pu.r===pr&&pu.c===pc){if(pu.type==='bomb')p.maxBombs++;else p.bombRange++;powerups.splice(i,1);}}});
   updateHUD();
-  broadcastState();
+  for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];b.timer-=dt;if(b.flash>0)b.flash-=dt;const es=Math.floor((300-b.timer)/75);if(es>b.beeps&&b.beeps<3){b.beeps++;b.flash=14;broadcastSfx('beep',b.beeps);}if(b.timer<=0)explode(b);}
+  for(let i=flames.length-1;i>=0;i--){flames[i].timer-=dt;if(flames[i].timer<=0)flames.splice(i,1);}
+  if(gameMode!=='pvp'){const md=[{vx:0,vy:-1},{vx:0,vy:1},{vx:-1,vy:0},{vx:1,vy:0}];enemies.forEach(e=>{const d=md[e.dir],es=e.speed*dt;if(canEnemyMove(e.x+d.vx*es,e.y+d.vy*es,e.radius)){e.x+=d.vx*es;e.y+=d.vy*es;if(Math.random()<0.02*dt)e.dir=Math.floor(Math.random()*4);}else e.dir=Math.floor(Math.random()*4);players.forEach(p=>{if(p.alive&&Math.hypot(p.x-e.x,p.y-e.y)<p.radius+e.radius)p.alive=false;});});}
+  for(let fi=0;fi<flames.length;fi++){const f=flames[fi];players.forEach(p=>{if(p.alive&&Math.floor(p.y/TILE)===f.r&&Math.floor(p.x/TILE)===f.c)p.alive=false;});if(gameMode!=='pvp'){for(let i=enemies.length-1;i>=0;i--){if(Math.floor(enemies[i].y/TILE)===f.r&&Math.floor(enemies[i].x/TILE)===f.c){const [def]=enemies.splice(i,1),sl=dockedUnits.length,sx=def.x/TILE,sy=def.y/TILE,ty=1.6+sl*1.35;dockAnim={x:sx,y:sy,step:0,pts:[{x:14.8,y:sy},{x:14.8,y:ty},{x:15.85,y:ty}]};statusEl.textContent="Schnittstelle verbunden – TCU fährt an die Anlage...";broadcastSfx('defeat');break;}}if(dockAnim)break;}}
+  const ap=players.filter(p=>p.alive);
+  if(gameMode==='pvp'){if(ap.length<=1){const [w]=ap;triggerMatchEnd("PVP-SIEGER!",w?`${CABINET_THEMES[w.theme].label} gewinnt das PvP-Match!`:"Unentschieden – alle Schränke wurden gesprengt!",true);}}else if(ap.length===0)triggerMatchEnd("BUS-STÖRUNG!","Alle Visualisierungsschränke wurden ausgeschaltet!",false);
+  if(netTick++%2===0)broadcastState();
 }
 
-function handleClientPacket(slot, data) {
-  const p = players.find(pl => pl.slot === slot);
-  if (!p) return;
-  if (data.type === 'input') {
-    p.inputDir = data.dir;
-    if (data.bomb) p.wantBomb = true;
-  }
-}
+function drawSolidWall(c,r){const h=19;drawIsoBox(c,r,1,1,h,'#94a3b8','#475569','#1e293b');const p0=toIso(c,r,h),p1=toIso(c+1,r,h),p2=toIso(c+1,r+1,h),p3=toIso(c,r+1,h),b1=toIso(c+1,r,0),b2=toIso(c+1,r+1,0),b3=toIso(c,r+1,0);ctx.strokeStyle='#0f172a';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.closePath();ctx.moveTo(p3.x,p3.y);ctx.lineTo(b3.x,b3.y);ctx.lineTo(b2.x,b2.y);ctx.lineTo(p2.x,p2.y);ctx.moveTo(p2.x,p2.y);ctx.lineTo(b2.x,b2.y);ctx.lineTo(b1.x,b1.y);ctx.lineTo(p1.x,p1.y);ctx.stroke();}
+function drawWoodCrate(c,r){const x=c+0.08,y=r+0.08,s=0.84,h=14;drawIsoBox(x,y,s,s,h,'#e09f5a','#b97432','#8c5219');drawIsoBox(x+0.09,y+0.09,s-0.18,s-0.18,h+0.6,'#eab676','#c6823e','#9a5d22');const p0=toIso(x,y,h),p1=toIso(x+s,y,h),p2=toIso(x+s,y+s,h),p3=toIso(x,y+s,h),b1=toIso(x+s,y,0),b2=toIso(x+s,y+s,0),b3=toIso(x,y+s,0);ctx.strokeStyle='#4a2508';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.closePath();ctx.moveTo(p3.x,p3.y);ctx.lineTo(b3.x,b3.y);ctx.lineTo(b2.x,b2.y);ctx.lineTo(p2.x,p2.y);ctx.moveTo(p2.x,p2.y);ctx.lineTo(b2.x,b2.y);ctx.lineTo(b1.x,b1.y);ctx.lineTo(p1.x,p1.y);for(let i=1;i<=2;i++){const t0=toIso(x,y+(s/3)*i,h),t1=toIso(x+s,y+(s/3)*i,h);ctx.moveTo(t0.x,t0.y);ctx.lineTo(t1.x,t1.y);}ctx.moveTo(p3.x,p3.y);ctx.lineTo(b2.x,b2.y);ctx.moveTo(p2.x,p2.y);ctx.lineTo(b1.x,b1.y);ctx.stroke();}
 
-function getLocalDir() {
-  if (keys['ArrowUp'] || keys['KeyW']) return { dr: -1, dc: 0 };
-  if (keys['ArrowDown'] || keys['KeyS']) return { dr: 1, dc: 0 };
-  if (keys['ArrowLeft'] || keys['KeyA']) return { dr: 0, dc: -1 };
-  if (keys['ArrowRight'] || keys['KeyD']) return { dr: 0, dc: 1 };
-  return touchDir;
-}
-
-function triggerLocalBomb() {
-  const me = players[mySlot];
-  if (!me || !me.alive || dockAnim) return;
-  if (isHost) placeBombForPlayer(me);
-  else if (hostConn && hostConn.open) hostConn.send({ type: 'input', dir: getLocalDir(), bomb: true });
-}
-
-function hasBombAt(r, c) { return bombs.some(b => b.r === r && b.c === c); }
-function isWalkable(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS && grid[r][c] === 0 && !hasBombAt(r, c); }
-
-function placeBombForPlayer(p) {
-  const ownBombs = bombs.filter(b => b.owner === p.slot).length;
-  if (ownBombs >= p.maxBombs) return;
-  const c = Math.floor(p.x / TILE), r = Math.floor(p.y / TILE);
-  if (!hasBombAt(r, c)) bombs.push({ owner: p.slot, r: r, c: c, timer: 300, beeps: 0, flash: 0, range: p.bombRange });
-}
-function canEnemyMove(x, y, rad) {
-  const m = rad - 2;
-  return [{ x: x - m, y: y - m }, { x: x + m, y: y - m }, { x: x - m, y: y + m }, { x: x + m, y: y + m }].every(p => {
-    const c = Math.floor(p.x / TILE), r = Math.floor(p.y / TILE);
-    return grid[r][c] === 0 && !hasBombAt(r, c);
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);if(!grid.length)return;
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const p0=toIso(c,r),p1=toIso(c+1,r),p2=toIso(c+1,r+1),p3=toIso(c,r+1);ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.closePath();const ib=(r===1||r===ROWS-2||c===1||c===COLS-2);ctx.fillStyle=ib?'#3b4659':((r+c)%2===0?'#333d4f':'#2c3545');ctx.fill();ctx.strokeStyle=ib?'rgba(250,204,21,0.22)':'rgba(15,23,42,0.35)';ctx.stroke();}
+  if(gameMode!=='pvp'){drawDieCastingMachine(dockedUnits.length);dockedUnits.forEach(u=>drawRobamatUnit(u.gx,u.gy,false,0.85));}
+  bombs.forEach(b=>{const p0=toIso(b.c+0.1,b.r+0.1),p1=toIso(b.c+0.9,b.r+0.1),p2=toIso(b.c+0.9,b.r+0.9),p3=toIso(b.c+0.1,b.r+0.9);ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.closePath();ctx.fillStyle=b.flash>0?'rgba(216,180,254,0.7)':'rgba(147,51,234,0.36)';ctx.fill();});
+  let items=[];
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(grid[r][c]>0)items.push({depth:r+c+1,type:grid[r][c]===1?'wall':'crate',r:r,c:c});
+  powerups.forEach(p=>{if(grid[p.r][p.c]===0)items.push({depth:p.r+p.c+0.5,type:'powerup',obj:p});});
+  bombs.forEach(b=>items.push({depth:b.r+b.c+1.35,type:'bomb',obj:b}));flames.forEach(f=>items.push({depth:f.r+f.c+1.4,type:'flame',obj:f}));
+  enemies.forEach(e=>items.push({depth:(e.x+e.y)/TILE,type:'enemy',obj:e}));players.forEach(p=>{if(p.alive)items.push({depth:(p.x+p.y)/TILE,type:'player',obj:p});});
+  items.sort((a,b)=>a.depth-b.depth).forEach(it=>{
+    if(it.type==='wall')drawSolidWall(it.c,it.r);else if(it.type==='crate')drawWoodCrate(it.c,it.r);
+    else if(it.type==='powerup')drawIsoBox(it.obj.c+0.25,it.obj.r+0.25,0.5,0.5,10,it.obj.type==='bomb'?'#d8b4fe':'#facc15',it.obj.type==='bomb'?'#9333ea':'#eab308',it.obj.type==='bomb'?'#6b21a8':'#ca8a04');
+    else if(it.type==='bomb')drawInterfaceNode(it.obj.c,it.obj.r,it.obj);
+    else if(it.type==='flame')drawIsoBox(it.obj.c+0.08,it.obj.r+0.08,0.84,0.84,15,'#f3e8ff','#a855f7','#6b21a8');
+    else if(it.type==='enemy')drawRobamatUnit(it.obj.x/TILE,it.obj.y/TILE,true);
+    else if(it.type==='player')drawMztCabinet(it.obj.x/TILE,it.obj.y/TILE,it.obj.theme,it.obj.slot===mySlot);
   });
+  if(dockAnim){ctx.strokeStyle='rgba(192,132,252,0.85)';ctx.lineWidth=2.5;ctx.setLineDash([4,4]);ctx.beginPath();const sp=toIso(dockAnim.x,dockAnim.y,2);ctx.moveTo(sp.x,sp.y);for(let s=dockAnim.step;s<dockAnim.pts.length;s++){const wp=toIso(dockAnim.pts[s].x,dockAnim.pts[s].y,2);ctx.lineTo(wp.x,wp.y);}ctx.stroke();ctx.setLineDash([]);drawRobamatUnit(dockAnim.x,dockAnim.y,false,0.88);}
 }
-
-function explode(bomb) {
-  const idx = bombs.indexOf(bomb); if (idx > -1) bombs.splice(idx, 1);
-  broadcastSfx('boom');
-  [{ dr: 0, dc: 0 }, { dr: -1, dc: 0 }, { dr: 1, dc: 0 }, { dr: 0, dc: -1 }, { dr: 0, dc: 1 }].forEach(d => {
-    const steps = (d.dr === 0 && d.dc === 0) ? 0 : bomb.range;
-    for (let i = (d.dr === 0 && d.dc === 0 ? 0 : 1); i <= steps; i++) {
-      const nr = bomb.r + d.dr * i, nc = bomb.c + d.dc * i;
-      if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || grid[nr][nc] === 1) break;
-      flames.push({ r: nr, c: nc, timer: 30 });
-      const other = bombs.find(b => b.r === nr && b.c === nc); if (other) explode(other);
-      if (grid[nr][nc] === 2) { grid[nr][nc] = 0; break; }
-    }
-  });
-}
-
-let netTick = 0, lastSentDir = '';
-function broadcastState() {
-  if (!isHost || conns.length === 0) return;
-  const pkt = {
-    type: 'state', mode: gameMode, status: statusEl.textContent,
-    grid: grid, powerups: powerups, bombs: bombs, flames: flames,
-    enemies: enemies, dockedUnits: dockedUnits, dockAnim: dockAnim, players: players
-  };
-  conns.forEach(c => { if (c.open) c.send(pkt); });
-}
-
-function applyStatePacket(pkt) {
-  if (!inMatch) { inMatch = true; gameOver = false; showScreen(null); }
-  gameMode = pkt.mode; statusEl.textContent = pkt.status;
-  grid = pkt.grid; powerups = pkt.powerups; bombs = pkt.bombs; flames = pkt.flames;
-  enemies = pkt.enemies; dockedUnits = pkt.dockedUnits; dockAnim = pkt.dockAnim; players = pkt.players;
-  updateHUD();
-}
-
-function update(dt) {
-  if (!inMatch || gameOver) return;
-
-  if (!isHost) {
-    const d = getLocalDir();
-    const sig = JSON.stringify(d);
-    if (hostConn && hostConn.open && (sig !== lastSentDir || netTick++ % 4 === 0)) {
-      lastSentDir = sig;
-      hostConn.send({ type: 'input', dir: d, bomb: false });
-    }
-    return;
-  }
-
-  if (players[mySlot]) players[mySlot].inputDir = getLocalDir();
-
-  if (dockAnim) {
-    const target = dockAnim.pts[dockAnim.step];
-    const dx = target.x - dockAnim.x, dy = target.y - dockAnim.y, dist = Math.hypot(dx, dy);
-    const moveStep = 0.24 * dt;
-    if (dist <= moveStep) {
-      dockAnim.x = target.x; dockAnim.y = target.y;
-      dockAnim.step++;
-      if (dockAnim.step >= dockAnim.pts.length) {
-        dockedUnits.push({ gx: dockAnim.x, gy: dockAnim.y });
-        dockAnim = null;
-        updateHUD();
-        if (enemies.length === 0) { triggerWin(); return; }
-        else statusEl.textContent = "TCU gekoppelt! (" + dockedUnits.length + "/4)";
-      }
-    } else {
-      dockAnim.x += (dx / dist) * moveStep;
-      dockAnim.y += (dy / dist) * moveStep;
-    }
-    if (netTick++ % 2 === 0) broadcastState();
-    return;
-  }
-
-  players.forEach(p => {
-    if (!p.alive) return;
-    if (p.wantBomb) { p.wantBomb = false; placeBombForPlayer(p); }
-    const pStep = p.speed * dt;
-    if (!p.moving) {
-      const d = p.inputDir;
-      if (d && isWalkable(p.r + d.dr, p.c + d.dc)) { p.r += d.dr; p.c += d.dc; p.targetX = (p.c + 0.5) * TILE; p.targetY = (p.r + 0.5) * TILE; p.moving = true; }
-    }
-    if (p.moving) {
-      const dx = p.targetX - p.x, dy = p.targetY - p.y, dist = Math.hypot(dx, dy);
-      if (dist <= pStep) {
-        p.x = p.targetX; p.y = p.targetY; p.moving = false;
-        const d = p.inputDir;
-        if (d && isWalkable(p.r + d.dr, p.c + d.dc)) { p.r += d.dr; p.c += d.dc; p.targetX = (p.c + 0.5) * TILE; p.targetY = (p.r + 0.5) * TILE; p.moving = true; }
-      } else { p.x += (dx / dist) * pStep; p.y += (dy / dist) * pStep; }
-    }
-    const pCol = Math.floor(p.x / TILE), pRow = Math.floor(p.y / TILE);
-    for (let i = powerups.length - 1; i >= 0; i--) {
-      const pu = powerups[i];
-      if (grid[pu.r][pu.c] === 0 && pu.r === pRow && pu.c === pCol) {
-        if (pu.type === 'bomb') p.maxBombs++; else p.bombRange++;
-        powerups.splice(i, 1);
-      }
-    }
-  });
-  updateHUD();
-
-  for (let i = bombs.length - 1; i >= 0; i--) {
-    const b = bombs[i]; b.timer -= dt; if (b.flash > 0) b.flash -= dt;
-    const elapsedSteps = Math.floor((300 - b.timer) / 75);
-    if (elapsedSteps > b.beeps && b.beeps < 3) { b.beeps++; b.flash = 14; broadcastSfx('beep', b.beeps); }
-    if (b.timer <= 0) explode(b);
-  }
-  for (let i = flames.length - 1; i >= 0; i--) { flames[i].timer -= dt; if (flames[i].timer <= 0) flames.splice(i, 1); }
-
-  if (gameMode !== 'pvp') {
-    const mDirs = [{ vx: 0, vy: -1 }, { vx: 0, vy: 1 }, { vx: -1, vy: 0 }, { vx: 1, vy: 0 }];
-    enemies.forEach(e => {
-      const d = mDirs[e.dir], eStep = e.speed * dt;
-      if (canEnemyMove(e.x + d.vx * eStep, e.y + d.vy * eStep, e.radius)) { e.x += d.vx * eStep; e.y += d.vy * eStep; if (Math.random() < 0.02 * dt) e.dir = Math.floor(Math.random() * 4); } else e.dir = Math.floor(Math.random() * 4);
-      players.forEach(p => { if (p.alive && Math.hypot(p.x - e.x, p.y - e.y) < p.radius + e.radius) p.alive = false; });
-    });
-  }
-
-  for (let fIdx = 0; fIdx < flames.length; fIdx++) {
-    const f = flames[fIdx];
-    players.forEach(p => {
-      if (p.alive && Math.floor(p.y / TILE) === f.r && Math.floor(p.x / TILE) === f.c) p.alive = false;
-    });
-    if (gameMode !== 'pvp') {
-      for (let i = enemies.length - 1; i >= 0; i--) {
-        if (Math.floor(enemies[i].y / TILE) === f.r && Math.floor(enemies[i].x / TILE) === f.c) {
-          const [defeated] = enemies.splice(i, 1);
-          const slot = dockedUnits.length, sx = defeated.x / TILE, sy = defeated.y / TILE, ty = 1.6 + slot * 1.35;
-          dockAnim = { x: sx, y: sy, step: 0, pts: [{ x: 14.8, y: sy }, { x: 14.8, y: ty }, { x: 15.85, y: ty }] };
-          statusEl.textContent = "Schnittstelle verbunden – TCU fährt an die Anlage...";
-          broadcastSfx('defeat'); break;
-        }
-      }
-      if (dockAnim) break;
-    }
-  }
-
-  const alivePlayers = players.filter(p => p.alive);
-  if (gameMode === 'pvp') {
-    if (alivePlayers.length <= 1) {
-      const [w] = alivePlayers;
-      const msg = w ? `${CABINET_THEMES[w.theme].label} gewinnt das PvP-Match!` : "Unentschieden – alle Schränke wurden gesprengt!";
-      triggerMatchEnd("PVP-SIEGER!", msg, true);
-    }
-  } else if (alivePlayers.length === 0) {
-    triggerMatchEnd("BUS-STÖRUNG!", "Alle Visualisierungsschränke wurden ausgeschaltet!", false);
-  }
-
-  if (netTick++ % 2 === 0) broadcastState();
-}
-function drawSolidWall(c, r) {
-  const h = 19;
-  drawIsoBox(c, r, 1, 1, h, '#94a3b8', '#475569', '#1e293b');
-  const p0 = toIso(c, r, h), p1 = toIso(c + 1, r, h), p2 = toIso(c + 1, r + 1, h), p3 = toIso(c, r + 1, h);
-  const b1 = toIso(c + 1, r, 0), b2 = toIso(c + 1, r + 1, 0), b3 = toIso(c, r + 1, 0);
-  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
-  ctx.moveTo(p3.x, p3.y); ctx.lineTo(b3.x, b3.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(p2.x, p2.y);
-  ctx.moveTo(p2.x, p2.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(p1.x, p1.y);
-  ctx.stroke();
-}
-
-function drawWoodCrate(c, r) {
-  const x = c + 0.08, y = r + 0.08, s = 0.84, h = 14;
-  drawIsoBox(x, y, s, s, h, '#e09f5a', '#b97432', '#8c5219');
-  drawIsoBox(x + 0.09, y + 0.09, s - 0.18, s - 0.18, h + 0.6, '#eab676', '#c6823e', '#9a5d22');
-  const p0 = toIso(x, y, h), p1 = toIso(x + s, y, h), p2 = toIso(x + s, y + s, h), p3 = toIso(x, y + s, h);
-  const b1 = toIso(x + s, y, 0), b2 = toIso(x + s, y + s, 0), b3 = toIso(x, y + s, 0);
-  ctx.strokeStyle = '#4a2508'; ctx.lineWidth = 1.1;
-  ctx.beginPath();
-  ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
-  ctx.moveTo(p3.x, p3.y); ctx.lineTo(b3.x, b3.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(p2.x, p2.y);
-  ctx.moveTo(p2.x, p2.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(p1.x, p1.y);
-  for (let i = 1; i <= 2; i++) { const t0 = toIso(x, y + (s / 3) * i, h), t1 = toIso(x + s, y + (s / 3) * i, h); ctx.moveTo(t0.x, t0.y); ctx.lineTo(t1.x, t1.y); }
-  ctx.moveTo(p3.x, p3.y); ctx.lineTo(b2.x, b2.y); ctx.moveTo(p2.x, p2.y); ctx.lineTo(b1.x, b1.y);
-  ctx.stroke();
-}
-
-function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (!grid.length) return;
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const p0 = toIso(c, r), p1 = toIso(c + 1, r), p2 = toIso(c + 1, r + 1), p3 = toIso(c, r + 1);
-      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
-      const isBorder = (r === 1 || r === ROWS - 2 || c === 1 || c === COLS - 2);
-      ctx.fillStyle = isBorder ? '#3b4659' : ((r + c) % 2 === 0 ? '#333d4f' : '#2c3545'); ctx.fill();
-      ctx.strokeStyle = isBorder ? 'rgba(250, 204, 21, 0.22)' : 'rgba(15, 23, 42, 0.35)'; ctx.stroke();
-    }
-  }
-  if (gameMode !== 'pvp') {
-    drawDieCastingMachine(dockedUnits.length);
-    dockedUnits.forEach(u => drawRobamatUnit(u.gx, u.gy, false, 0.85));
-  }
-  bombs.forEach(b => {
-    const p0 = toIso(b.c + 0.1, b.r + 0.1), p1 = toIso(b.c + 0.9, b.r + 0.1), p2 = toIso(b.c + 0.9, b.r + 0.9), p3 = toIso(b.c + 0.1, b.r + 0.9);
-    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
-    ctx.fillStyle = b.flash > 0 ? 'rgba(216, 180, 254, 0.7)' : 'rgba(147, 51, 234, 0.36)'; ctx.fill();
-  });
-  let items = [];
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] > 0) items.push({ depth: r + c + 1, type: grid[r][c] === 1 ? 'wall' : 'crate', r: r, c: c });
-  powerups.forEach(p => { if (grid[p.r][p.c] === 0) items.push({ depth: p.r + p.c + 0.5, type: 'powerup', obj: p }); });
-  bombs.forEach(b => items.push({ depth: b.r + b.c + 1.35, type: 'bomb', obj: b }));
-  flames.forEach(f => items.push({ depth: f.r + f.c + 1.4, type: 'flame', obj: f }));
-  enemies.forEach(e => items.push({ depth: (e.x + e.y) / TILE, type: 'enemy', obj: e }));
-  players.forEach(p => { if (p.alive) items.push({ depth: (p.x + p.y) / TILE, type: 'player', obj: p }); });
-
-  items.sort((a, b) => a.depth - b.depth).forEach(it => {
-    if (it.type === 'wall') drawSolidWall(it.c, it.r);
-    else if (it.type === 'crate') drawWoodCrate(it.c, it.r);
-    else if (it.type === 'powerup') drawIsoBox(it.obj.c + 0.25, it.obj.r + 0.25, 0.5, 0.5, 10, it.obj.type === 'bomb' ? '#d8b4fe' : '#facc15', it.obj.type === 'bomb' ? '#9333ea' : '#eab308', it.obj.type === 'bomb' ? '#6b21a8' : '#ca8a04');
-    else if (it.type === 'bomb') drawInterfaceNode(it.obj.c, it.obj.r, it.obj);
-    else if (it.type === 'flame') drawIsoBox(it.obj.c + 0.08, it.obj.r + 0.08, 0.84, 0.84, 15, '#f3e8ff', '#a855f7', '#6b21a8');
-    else if (it.type === 'enemy') drawRobamatUnit(it.obj.x / TILE, it.obj.y / TILE, true);
-    else if (it.type === 'player') drawMztCabinet(it.obj.x / TILE, it.obj.y / TILE, it.obj.theme, it.obj.slot === mySlot);
-  });
-
-  if (dockAnim) {
-    ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]);
-    ctx.beginPath();
-    const startPt = toIso(dockAnim.x, dockAnim.y, 2); ctx.moveTo(startPt.x, startPt.y);
-    for (let s = dockAnim.step; s < dockAnim.pts.length; s++) {
-      const wp = toIso(dockAnim.pts[s].x, dockAnim.pts[s].y, 2); ctx.lineTo(wp.x, wp.y);
-    }
-    ctx.stroke(); ctx.setLineDash([]);
-    drawRobamatUnit(dockAnim.x, dockAnim.y, false, 0.88);
-  }
-}
-
-let lastTime = 0;
-function loop(now = 0) { const dt = lastTime ? Math.min((now - lastTime) / 16.667, 2.5) : 1; lastTime = now; update(dt); draw(); requestAnimationFrame(loop); }
-showScreen('menuScreen');
-requestAnimationFrame(loop);
+let lastTime=0;function loop(n=0){const dt=lastTime?Math.min((n-lastTime)/16.667,2.5):1;lastTime=n;update(dt);draw();requestAnimationFrame(loop);}
+showScreen('menuScreen');requestAnimationFrame(loop);
 </script>
 </body>
 </html>
