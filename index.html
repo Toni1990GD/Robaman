@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Iso Robamat Werkshalle</title>
+  <title>Iso Robamat Schnittstellen-Check</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
     body { background: #0f131a; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100dvh; margin: 0; padding: 10px 12px 14px; overflow: hidden; }
@@ -13,11 +13,45 @@
     .btn-top-restart { background: #1e2533; border: 2px solid #64748b; border-radius: 10px; color: #fff; font-size: 13px; font-weight: bold; padding: 8px 12px; cursor: pointer; flex-shrink: 0; }
     .game-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 720px; }
     canvas { border: 3px solid #334155; background: #181e29; width: 100%; max-height: 56dvh; aspect-ratio: 720 / 480; border-radius: 10px; }
-    .overlay { position: absolute; inset: 0; background: rgba(10, 15, 26, 0.92); display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-radius: 10px; padding: 20px; }
+    .overlay { position: absolute; inset: 0; background: rgba(10, 15, 26, 0.94); display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-radius: 10px; padding: 16px; overflow: hidden; }
     .overlay.show { display: flex; }
-    .overlay h1 { font-size: 30px; margin: 0 0 10px; color: #38bdf8; }
-    .overlay p { font-size: 16px; margin: 0 0 20px; color: #e2e8f0; }
-    .btn-win { background: #06d6a0; color: #0f172a; border: none; border-radius: 14px; font-size: 18px; font-weight: bold; padding: 14px 28px; }
+    .overlay.win-theme { background: radial-gradient(circle at center, #1b2436 0%, #0f1522 72%, #090d16 100%); color: #f8fafc; }
+    .overlay h1 { font-size: 23px; margin: 0 0 8px; color: #38bdf8; letter-spacing: 0.5px; }
+    .overlay.gameover h1 { color: #ef4444; font-size: 28px; }
+    .overlay.gameover p { font-size: 14px; margin: 0 0 14px; color: #cbd5e1; max-width: 440px; }
+    .stage-win { position: relative; width: 100%; max-width: 660px; height: 225px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+    .side-tcu { width: 92px; height: 185px; flex-shrink: 0; z-index: 2; }
+    .dcm-scene { position: relative; flex: 1; height: 195px; display: flex; align-items: center; justify-content: center; overflow: hidden; perspective: 750px; }
+    .dcm-base { position: absolute; bottom: 14px; width: 88%; height: 22px; background: linear-gradient(#334155, #0f172a); border-radius: 6px; border: 2px solid #475569; }
+    .dcm-tiebar { position: absolute; top: 52px; width: 82%; height: 7px; background: linear-gradient(#94a3b8, #475569); border: 1px solid #1e293b; }
+    .dcm-tiebar.bot { top: 126px; }
+    .mold-half { position: absolute; top: 36px; width: 54px; height: 114px; background: linear-gradient(90deg, #1e293b, #475569); border: 2px solid #64748b; border-radius: 4px; transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+    .mold-fixed { left: calc(50% - 102px); z-index: 3; }
+    .mold-moving { right: calc(50% - 88px); background: linear-gradient(90deg, #475569, #1e293b); z-index: 3; }
+    .dcm-scene.closed .mold-moving { transform: translateX(-82px); }
+    .ejector-pin { position: absolute; right: -2px; width: 10px; height: 4px; background: #cbd5e1; border-radius: 1px; transition: transform 0.35s ease; }
+    .ejector-pin.p1 { top: 28px; } .ejector-pin.p2 { top: 55px; } .ejector-pin.p3 { top: 82px; }
+    .dcm-scene.revealed .ejector-pin { transform: translateX(8px); }
+    .steam-cloud { position: absolute; top: 20px; left: calc(50% - 86px); width: 80px; height: 80px; background: radial-gradient(circle, rgba(224,242,254,0.95) 0%, rgba(56,189,248,0.35) 55%, transparent 75%); border-radius: 50%; opacity: 0; transform: scale(0.4) translateY(20px); pointer-events: none; z-index: 4; }
+    .dcm-scene.steaming .steam-cloud { animation: steamRise 1.1s ease-out forwards; }
+    @keyframes steamRise { 0% { opacity: 0; transform: scale(0.4) translateY(20px); } 40% { opacity: 0.95; } 100% { opacity: 0; transform: scale(1.7) translateY(-42px); } }
+    .logo-reveal {
+      position: relative; z-index: 6; background: radial-gradient(circle at 30% 30%, #f8fafc, #e2e8f0);
+      padding: 12px 16px; border-radius: 16px; border: 2px solid #94a3b8;
+      opacity: 0; transform-origin: left center;
+      transform: translateX(12px) rotateY(-88deg) scale(0.45);
+      box-shadow: 0 0 32px rgba(249, 115, 22, 0.95);
+    }
+    .dcm-scene.revealed .logo-reveal {
+      animation: extractAndTurn 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+    }
+    @keyframes extractAndTurn {
+      0% { opacity: 0; transform: translateX(12px) rotateY(-88deg) scale(0.45); box-shadow: 0 0 32px rgba(249, 115, 22, 0.95); }
+      35% { opacity: 1; transform: translateX(16px) rotateY(-52deg) scale(0.74); box-shadow: 0 0 26px rgba(249, 115, 22, 0.75); }
+      100% { opacity: 1; transform: translateX(0px) rotateY(0deg) scale(1); box-shadow: 0 8px 28px rgba(56, 189, 248, 0.45); }
+    }
+    .btn-action { background: #0284c7; color: #fff; border: 1px solid #38bdf8; border-radius: 12px; font-size: 15px; font-weight: bold; padding: 11px 24px; cursor: pointer; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4); }
+    .overlay.gameover .btn-action { background: #ef4444; border-color: #fca5a5; }
     .controls-area { width: 100%; max-width: 500px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 4px 6px; }
     .touch-pad {
       flex: 1; height: 132px; max-width: 240px; border-radius: 22px; border: 2px solid rgba(148, 163, 184, 0.45); background-color: rgba(30, 37, 51, 0.75);
@@ -30,28 +64,104 @@
 </head>
 <body>
   <div class="top-bar">
-    <div class="hud"><span id="status">Kühle alle überhitzten Geräte herunter!</span><span id="stats">Kühlkapseln: 1 | Strahlweite: 2</span></div>
+    <div class="hud"><span id="status">Verbinde alle TCUs über die Schnittstelle!</span><span id="stats">Daten-Ports: 1 | Signal-Reichweite: 2 | Verbunden: 0/4</span></div>
     <button class="btn-top-restart" id="btnRestart">Neustart</button>
   </div>
   <div class="game-wrap">
     <canvas id="game" width="720" height="480"></canvas>
-    <div class="overlay" id="winScreen">
-      <h1>❄️ TEMPERATUR OPTIMAL!</h1>
-      <p>Alle überhitzten Geräte erfolgreich abgekühlt!</p>
-      <button class="btn-win" id="btnWinRestart">Nochmal spielen</button>
+    <div class="overlay win-theme" id="winScreen">
+      <h1>SCHNITTSTELLE AKTIV!</h1>
+      <div class="stage-win">
+        <svg class="side-tcu" viewBox="0 0 115 220">
+          <defs>
+            <radialGradient id="rgbGreen" cx="40%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#bbf7d0"/>
+              <stop offset="55%" stop-color="#22c55e"/>
+              <stop offset="100%" stop-color="#15803d"/>
+            </radialGradient>
+          </defs>
+          <path d="M98 92 C110 92, 110 85, 115 85" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="3 2"/>
+          <rect x="10" y="10" width="88" height="176" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1.6"/>
+          <rect x="10" y="186" width="88" height="24" rx="1.5" fill="#272d38" stroke="#0f172a" stroke-width="1.5"/>
+          <line x1="10" y1="189" x2="98" y2="189" stroke="#475569" stroke-width="1"/>
+          <rect x="74" y="14" width="19" height="6" rx="1" fill="#0068a8"/>
+          <path d="M17 28 L20 23 L30 23 L29 25 L21 25 L20 28 Z" fill="#d91e36"/>
+          <path d="M30 27 L28 31 L18 31 L19 29 L27 29 L28 27 Z" fill="#0068a8"/>
+          <text x="34" y="30.5" font-family="Arial Black, sans-serif" font-weight="900" font-size="9" fill="#0068a8">ROBAMAT</text>
+          <circle cx="54" cy="36.5" r="5.5" fill="rgba(34, 197, 94, 0.35)"/>
+          <circle cx="54" cy="36.5" r="2.8" fill="url(#rgbGreen)" stroke="#166534" stroke-width="0.7"/>
+          <circle cx="24" cy="44" r="2.2" fill="#16a34a" stroke="#334155" stroke-width="0.7"/>
+          <circle cx="36" cy="44" r="2.2" fill="#16a34a" stroke="#334155" stroke-width="0.7"/>
+          <circle cx="48" cy="44" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
+          <circle cx="60" cy="44" r="2.2" fill="#dc2626" stroke="#334155" stroke-width="0.7"/>
+          <circle cx="72" cy="44" r="2.2" fill="#16a34a" stroke="#334155" stroke-width="0.7"/>
+          <circle cx="84" cy="44" r="2.2" fill="#16a34a" stroke="#334155" stroke-width="0.7"/>
+          <rect x="19" y="50" width="70" height="44" rx="2.5" fill="#0f172a" stroke="#334155" stroke-width="1.3"/>
+          <rect x="22" y="53" width="64" height="38" rx="1" fill="#090d16"/>
+          <polyline points="24,75 37,71 49,62 63,64 82,58" fill="none" stroke="#d91e36" stroke-width="1.8"/>
+          <polyline points="24,84 40,81 54,77 68,78 82,73" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+          <circle cx="24" cy="102" r="2.3" fill="#0284c7" stroke="#334155" stroke-width="0.7"/>
+          <circle cx="36" cy="102" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
+          <circle cx="48" cy="102" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
+          <circle cx="60" cy="102" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
+          <circle cx="72" cy="102" r="2.2" fill="#1e293b" stroke="#334155" stroke-width="0.7"/>
+          <circle cx="84" cy="102" r="4.2" fill="#facc15" stroke="#ca8a04" stroke-width="0.8"/>
+          <circle cx="84" cy="102" r="2.6" fill="#dc2626"/>
+          <rect x="13" y="106" width="4.5" height="14" rx="1" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.7"/>
+          <circle cx="15.2" cy="115" r="1.2" fill="#dc2626"/>
+          <polygon points="54,108 51,113 57,113" fill="#facc15" stroke="#0f172a" stroke-width="0.6"/>
+          <rect x="48" y="114.5" width="12" height="11" rx="1.5" fill="#1e293b" stroke="#0f172a" stroke-width="0.8"/>
+          <rect x="50" y="119" width="8" height="2.4" rx="0.8" fill="#dc2626"/>
+          <text x="54" y="143" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="14" letter-spacing="1" fill="#0068a8">MZT</text>
+        </svg>
+        <div class="dcm-scene" id="dcmScene">
+          <div class="dcm-base"></div><div class="dcm-tiebar"></div><div class="dcm-tiebar bot"></div>
+          <div class="mold-half mold-fixed"><div class="ejector-pin p1"></div><div class="ejector-pin p2"></div><div class="ejector-pin p3"></div></div>
+          <div class="mold-half mold-moving"></div>
+          <div class="steam-cloud"></div>
+          <div class="logo-reveal">
+            <svg viewBox="0 0 92 68" width="84" height="62">
+              <path d="M 14 38 L 19 20 C 21 12 28 8 38 8 L 76 8 L 73 19 L 38 19 C 33 19 30 21 29 25 L 27 32 L 34 32 L 19 42 L 9 32 L 16 32 Z" fill="#d91e36"/>
+              <path d="M 73 30 L 68 48 C 66 56 59 60 49 60 L 11 60 L 14 49 L 49 49 C 54 49 57 47 58 43 L 60 36 L 53 36 L 68 26 L 78 36 L 71 36 Z" fill="#0068a8"/>
+            </svg>
+          </div>
+        </div>
+        <svg class="side-tcu" viewBox="0 0 110 210">
+          <path d="M20 30 C2 30, 2 75, 0 75" fill="none" stroke="#475569" stroke-width="5"/><path d="M20 46 C5 46, 5 90, 0 90" fill="none" stroke="#0068a8" stroke-width="5"/>
+          <rect x="22" y="182" width="14" height="18" rx="3" fill="#0f172a"/><rect x="78" y="182" width="14" height="18" rx="3" fill="#0f172a"/>
+          <rect x="18" y="14" width="78" height="170" rx="6" fill="#334155" stroke="#64748b" stroke-width="2"/>
+          <rect x="24" y="20" width="66" height="136" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+          <rect x="24" y="162" width="66" height="16" rx="2" fill="#f8fafc"/>
+          <rect x="32" y="28" width="50" height="32" rx="3" fill="#0f172a"/>
+          <rect x="37" y="34" width="26" height="6" rx="1" fill="#38bdf8"/><rect x="37" y="44" width="18" height="4" rx="1" fill="#4ade80"/><circle cx="74" cy="44" r="3" fill="#d91e36"/>
+          <circle cx="42" cy="78" r="9" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/><circle cx="42" cy="78" r="5" fill="#d91e36"/>
+          <rect x="80" y="72" width="4" height="22" rx="2" fill="#475569"/>
+          <line x1="32" y1="106" x2="82" y2="106" stroke="#94a3b8" stroke-width="2"/><line x1="32" y1="113" x2="82" y2="113" stroke="#94a3b8" stroke-width="2"/><line x1="32" y1="120" x2="82" y2="120" stroke="#94a3b8" stroke-width="2"/>
+          <circle cx="42" cy="140" r="7" fill="#fff" stroke="#1e293b" stroke-width="2"/><line x1="42" y1="140" x2="46" y2="136" stroke="#d91e36" stroke-width="1.5"/>
+          <circle cx="70" cy="140" r="7" fill="#fff" stroke="#1e293b" stroke-width="2"/><line x1="70" y1="140" x2="74" y2="137" stroke="#0068a8" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <button class="btn-action" id="btnWinRestart">Nochmal spielen</button>
+    </div>
+    <div class="overlay gameover" id="gameOverScreen">
+      <h1>BUS-STÖRUNG!</h1>
+      <p id="gameOverReason">Kommunikation unterbrochen.</p>
+      <button class="btn-action" id="btnGameOverRestart">Nochmal versuchen</button>
     </div>
   </div>
   <div class="controls-area">
     <div class="touch-pad" id="touchPad"></div>
-    <button class="btn-bomb" id="btnBomb">❄️</button>
+    <button class="btn-bomb" id="btnBomb">🔌</button>
   </div>
 <script>
 window.onerror = function(msg, url, line) { document.getElementById('status').textContent = "Fehler Zeile " + line + ": " + msg; };
 const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
-const statusEl = document.getElementById('status'), statsEl = document.getElementById('stats'), winScreen = document.getElementById('winScreen');
-const TILE = 40, ROWS = 13, COLS = 15, ISO_W = 28, ISO_H = 17, ORIGIN_X = 360, ORIGIN_Y = 38;
-const ENEMY_SPEED = 0.75, PLAYER_SPEED = ENEMY_SPEED * 1.3;
-let grid = [], powerups = [], bombs = [], flames = [], enemies = [], player = {}, gameOver = false, audioCtx = null, touchDir = null;
+const statusEl = document.getElementById('status'), statsEl = document.getElementById('stats');
+const winScreen = document.getElementById('winScreen'), castBox = document.getElementById('castBox');
+const gameOverScreen = document.getElementById('gameOverScreen'), gameOverReason = document.getElementById('gameOverReason');
+const TILE = 40, ROWS = 13, COLS = 15, ISO_W = 25, ISO_H = 15.5, ORIGIN_X = 325, ORIGIN_Y = 58;
+const ENEMY_SPEED = 0.75, PLAYER_SPEED = ENEMY_SPEED * 1.3 * 1.4;
+let grid = [], powerups = [], bombs = [], flames = [], enemies = [], dockedUnits = [], dockAnim = null, player = {}, gameOver = false, audioCtx = null, touchDir = null;
 
 function toIso(gx, gy, gz = 0) {
   return { x: ORIGIN_X + (gx - gy) * ISO_W, y: ORIGIN_Y + (gx + gy) * ISO_H - gz };
@@ -74,72 +184,105 @@ function drawIsoQuad(p0, p1, p2, p3, col, strokeCol = null) {
   if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.8; ctx.stroke(); }
 }
 
-function drawRobamatUnit(gx, gy, isEnemy) {
-  const w = 0.62, d = 0.82, x = gx - w / 2, y = gy - d / 2, H = 38;
-  drawIsoQuad(toIso(x - 0.04, y - 0.04, 0), toIso(x + w + 0.06, y - 0.04, 0), toIso(x + w + 0.06, y + d + 0.06, 0), toIso(x - 0.04, y + d + 0.06, 0), 'rgba(0,0,0,0.28)');
-  drawIsoBox(x + 0.04, y + d - 0.14, 0.13, 0.13, 4.5, '#cbd5e1', '#94a3b8', '#475569');
-  drawIsoBox(x + w - 0.17, y + d - 0.14, 0.13, 0.13, 4.5, '#cbd5e1', '#94a3b8', '#475569');
-  drawIsoBox(x + w - 0.17, y + 0.04, 0.13, 0.13, 4.5, '#cbd5e1', '#94a3b8', '#475569');
-  const frameTop = isEnemy ? '#7f1d1d' : '#334155', frameLeft = isEnemy ? '#991b1b' : '#475569', frameRight = isEnemy ? '#450a0a' : '#1e293b';
-  drawIsoBox(x, y, w, d, H, frameTop, frameLeft, frameRight);
-  drawIsoBox(x + 0.08, y + 0.08, w - 0.16, d - 0.16, H + 1.2, '#0f172a', '#1e293b', '#020617');
-  ctx.strokeStyle = '#334155'; ctx.lineWidth = 0.9;
-  for (let i = 1; i <= 3; i++) {
-    const l0 = toIso(x + 0.10, y + 0.08 + ((d - 0.16) / 4) * i, H + 1.3), l1 = toIso(x + w - 0.10, y + 0.08 + ((d - 0.16) / 4) * i, H + 1.3);
-    ctx.beginPath(); ctx.moveTo(l0.x, l0.y); ctx.lineTo(l1.x, l1.y); ctx.stroke();
+function drawDieCastingMachine(activeCount) {
+  drawIsoBox(15.4, 0.8, 2.3, 6.4, 2, '#1e293b', '#0f172a', '#020617');
+  drawIsoBox(16.3, 1.0, 1.3, 5.8, 12, '#475569', '#334155', '#1e293b');
+  drawIsoBox(16.25, 1.3, 1.4, 1.6, 26, '#64748b', '#475569', '#334155');
+  drawIsoBox(16.30, 3.0, 1.3, 0.9, 25, activeCount >= 4 ? '#f97316' : '#0284c7', activeCount >= 4 ? '#ea580c' : '#0369a1', '#1e293b');
+  drawIsoBox(16.25, 4.0, 1.4, 1.4, 26, '#64748b', '#475569', '#334155');
+  drawIsoBox(16.4, 5.6, 1.1, 1.1, 22, '#334155', '#1e293b', '#0f172a');
+  drawIsoBox(16.6, 5.8, 0.7, 0.7, 25, activeCount > 0 ? '#f97316' : '#475569', '#ea580c', '#9a3412');
+  for (let i = 0; i < 4; i++) {
+    const sr = 1.6 + i * 1.35;
+    drawIsoQuad(toIso(15.5, sr - 0.4, 2.1), toIso(16.2, sr - 0.4, 2.1), toIso(16.2, sr + 0.4, 2.1), toIso(15.5, sr + 0.4, 2.1), i < activeCount ? 'rgba(56, 189, 248, 0.35)' : 'rgba(148, 163, 184, 0.15)', '#38bdf8');
   }
-  const frontCol = isEnemy ? '#fecaca' : '#ffffff';
-  drawIsoQuad(toIso(x + 0.05, y + d + 0.01, H - 2), toIso(x + w - 0.05, y + d + 0.01, H - 2), toIso(x + w - 0.05, y + d + 0.01, 8), toIso(x + 0.05, y + d + 0.01, 8), frontCol, '#0f172a');
-  drawIsoQuad(toIso(x + 0.06, y + d + 0.01, 6.5), toIso(x + w - 0.06, y + d + 0.01, 6.5), toIso(x + w - 0.06, y + d + 0.01, 2.5), toIso(x + 0.06, y + d + 0.01, 2.5), frontCol, '#1e293b');
-  drawIsoQuad(toIso(x + 0.12, y + d + 0.015, H - 4.5), toIso(x + w - 0.12, y + d + 0.015, H - 4.5), toIso(x + w - 0.12, y + d + 0.015, H - 11.5), toIso(x + 0.12, y + d + 0.015, H - 11.5), '#090d16');
-  const dispC = toIso(gx, y + d + 0.02, H - 8);
-  ctx.fillStyle = isEnemy ? '#ef4444' : '#38bdf8'; ctx.fillRect(dispC.x - 4.5, dispC.y - 2, 9, 2.2);
-  ctx.fillStyle = isEnemy ? '#facc15' : '#4ade80'; ctx.fillRect(dispC.x - 4.5, dispC.y + 1, 5, 1.4);
-  const knob = toIso(x + 0.17, y + d + 0.02, H - 16);
-  ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(knob.x, knob.y, 3.4, 0, 7); ctx.fill();
-  ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(knob.x, knob.y, 2.1, 0, 7); ctx.fill();
-  const handleTop = toIso(x + w - 0.11, y + d + 0.02, H - 15), handleBot = toIso(x + w - 0.11, y + d + 0.02, H - 21);
-  ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(handleTop.x, handleTop.y); ctx.lineTo(handleBot.x, handleBot.y); ctx.stroke();
-  for (let s = 0; s < 3; s++) {
-    const sl0 = toIso(x + 0.14, y + d + 0.015, 16 - s * 2), sl1 = toIso(x + w - 0.14, y + d + 0.015, 16 - s * 2);
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(sl0.x, sl0.y); ctx.lineTo(sl1.x, sl1.y); ctx.stroke();
-  }
-  const m1 = toIso(x + 0.20, y + d + 0.02, 10), m2 = toIso(x + w - 0.20, y + d + 0.02, 10);
-  ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(m1.x, m1.y, 2.2, 0, 7); ctx.arc(m2.x, m2.y, 2.2, 0, 7); ctx.fill();
-  ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(m1.x, m1.y, 1.3, 0, 7); ctx.arc(m2.x, m2.y, 1.3, 0, 7); ctx.fill();
-  const sideCol = isEnemy ? '#fca5a5' : '#f8fafc';
-  drawIsoQuad(toIso(x + w + 0.01, y + 0.12, H - 3), toIso(x + w + 0.01, y + d - 0.10, H - 3), toIso(x + w + 0.01, y + d - 0.10, 8), toIso(x + w + 0.01, y + 0.12, 8), sideCol, '#334155');
-  drawIsoQuad(toIso(x + w + 0.015, y + d - 0.22, H - 5), toIso(x + w + 0.015, y + d - 0.14, H - 5), toIso(x + w + 0.015, y + d - 0.14, 10), toIso(x + w + 0.015, y + d - 0.22, 10), isEnemy ? '#dc2626' : '#0284c7');
-  drawIsoQuad(toIso(x + w + 0.015, y + 0.20, 14), toIso(x + w + 0.015, y + 0.34, 14), toIso(x + w + 0.015, y + 0.34, 11), toIso(x + w + 0.015, y + 0.20, 11), '#475569');
 }
 
-function drawCoolantCapsule(c, r, timer) {
-  const pulse = timer % 20 < 10;
-  drawIsoBox(c + 0.24, r + 0.24, 0.52, 0.52, 3, '#334155', '#1e293b', '#0f172a');
-  drawIsoBox(c + 0.30, r + 0.30, 0.40, 0.40, 14, '#38bdf8', '#0284c7', '#0369a1');
-  drawIsoBox(c + 0.28, r + 0.28, 0.44, 0.44, 10, '#f8fafc', '#e2e8f0', '#cbd5e1');
-  drawIsoBox(c + 0.30, r + 0.30, 0.40, 0.40, 8, '#38bdf8', '#0284c7', '#0369a1');
-  drawIsoBox(c + 0.39, r + 0.39, 0.22, 0.22, 18, pulse ? '#ffffff' : '#7dd3fc', '#94a3b8', '#64748b');
+// Spielerfigur: MZT-Visualisierungsschrank (linker Schrank aus dem Win-Screen)
+function drawMztCabinet(gx, gy) {
+  const w = 0.64, d = 0.78, x = gx - w / 2, y = gy - d / 2, H = 40;
+  drawIsoQuad(toIso(x - 0.04, y - 0.04, 0), toIso(x + w + 0.06, y - 0.04, 0), toIso(x + w + 0.06, y + d + 0.06, 0), toIso(x - 0.04, y + d + 0.06, 0), 'rgba(0,0,0,0.32)');
+  // Anthrazitfarbener Sockel (12% Hoehe)
+  drawIsoBox(x, y, w, d, 5, '#334155', '#272d38', '#0f172a');
+  // Lichtgraues Schrankgehaeuse
+  drawIsoBox(x, y, w, d, H, '#f1f5f9', '#cbd5e1', '#94a3b8');
+  // Schwarzer Touchscreen auf der Front
+  drawIsoQuad(toIso(x + 0.08, y + d + 0.01, H - 10), toIso(x + w - 0.08, y + d + 0.01, H - 10), toIso(x + w - 0.08, y + d + 0.01, 18), toIso(x + 0.08, y + d + 0.01, 18), '#090d16', '#334155');
+  // Live-Datensignal auf dem Touchscreen
+  const scrMid = toIso(gx, y + d + 0.015, H - 16);
+  ctx.fillStyle = '#38bdf8'; ctx.fillRect(scrMid.x - 5, scrMid.y - 1.5, 10, 2);
+  ctx.fillStyle = '#d91e36'; ctx.fillRect(scrMid.x - 4, scrMid.y + 1.5, 8, 1.5);
+  // Gruen leuchtende RGB-Kalotte mittig ueber dem Screen
+  const rgbPt = toIso(gx, y + d + 0.015, H - 6.5);
+  ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(rgbPt.x, rgbPt.y, 2.2, 0, 7); ctx.fill();
+  // Gelb-roter Not-Aus rechts unter dem Screen & Hauptschalter mittig darunter
+  const estop = toIso(x + w - 0.14, y + d + 0.015, 13.5);
+  ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(estop.x, estop.y, 2.6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(estop.x, estop.y, 1.5, 0, 7); ctx.fill();
+  const mainSw = toIso(gx, y + d + 0.015, 9.5);
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(mainSw.x - 2.5, mainSw.y - 2, 5, 4);
+  ctx.fillStyle = '#dc2626'; ctx.fillRect(mainSw.x - 1.8, mainSw.y - 0.6, 3.6, 1.3);
+}
+
+// Robamat-TCU (Rot = Bus-Fehler/Offline, Weiss-Blau = Verbunden/Online)
+function drawRobamatUnit(gx, gy, isOffline, scale = 1) {
+  const w = 0.62 * scale, d = 0.82 * scale, x = gx - w / 2, y = gy - d / 2, H = 36 * scale;
+  drawIsoQuad(toIso(x - 0.04, y - 0.04, 0), toIso(x + w + 0.06, y - 0.04, 0), toIso(x + w + 0.06, y + d + 0.06, 0), toIso(x - 0.04, y + d + 0.06, 0), 'rgba(0,0,0,0.28)');
+  drawIsoBox(x + 0.04, y + d - 0.12 * scale, 0.12 * scale, 0.12 * scale, 4 * scale, '#cbd5e1', '#94a3b8', '#475569');
+  drawIsoBox(x + w - 0.16 * scale, y + d - 0.12 * scale, 0.12 * scale, 0.12 * scale, 4 * scale, '#cbd5e1', '#94a3b8', '#475569');
+  const frameTop = isOffline ? '#7f1d1d' : '#334155', frameLeft = isOffline ? '#991b1b' : '#475569', frameRight = isOffline ? '#450a0a' : '#1e293b';
+  drawIsoBox(x, y, w, d, H, frameTop, frameLeft, frameRight);
+  drawIsoBox(x + 0.07 * scale, y + 0.07 * scale, w - 0.14 * scale, d - 0.14 * scale, H + 1, '#0f172a', '#1e293b', '#020617');
+  const frontCol = isOffline ? '#fecaca' : '#ffffff';
+  drawIsoQuad(toIso(x + 0.05 * scale, y + d + 0.01, H - 2 * scale), toIso(x + w - 0.05 * scale, y + d + 0.01, H - 2 * scale), toIso(x + w - 0.05 * scale, y + d + 0.01, 7 * scale), toIso(x + 0.05 * scale, y + d + 0.01, 7 * scale), frontCol, '#0f172a');
+  drawIsoQuad(toIso(x + 0.11 * scale, y + d + 0.015, H - 4 * scale), toIso(x + w - 0.11 * scale, y + d + 0.015, H - 4 * scale), toIso(x + w - 0.11 * scale, y + d + 0.015, H - 11 * scale), toIso(x + 0.11 * scale, y + d + 0.015, H - 11 * scale), '#090d16');
+  const dispC = toIso(gx, y + d + 0.02, H - 7.5 * scale);
+  ctx.fillStyle = isOffline ? '#ef4444' : '#22c55e'; ctx.fillRect(dispC.x - 4 * scale, dispC.y - 2 * scale, 8 * scale, 2 * scale);
+  const knob = toIso(x + 0.17 * scale, y + d + 0.02, H - 15 * scale);
+  ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(knob.x, knob.y, 3 * scale, 0, 7); ctx.fill();
+  ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(knob.x, knob.y, 1.8 * scale, 0, 7); ctx.fill();
+  const sideCol = isOffline ? '#fca5a5' : '#f8fafc';
+  drawIsoQuad(toIso(x + w + 0.01, y + 0.12 * scale, H - 3 * scale), toIso(x + w + 0.01, y + d - 0.10 * scale, H - 3 * scale), toIso(x + w + 0.01, y + d - 0.10 * scale, 7 * scale), toIso(x + w + 0.01, y + 0.12 * scale, 7 * scale), sideCol, '#334155');
+  drawIsoQuad(toIso(x + w + 0.015, y + d - 0.22 * scale, H - 5 * scale), toIso(x + w + 0.015, y + d - 0.14 * scale, H - 5 * scale), toIso(x + w + 0.015, y + d - 0.14 * scale, 9 * scale), toIso(x + w + 0.015, y + d - 0.22 * scale, 9 * scale), isOffline ? '#dc2626' : '#0068a8');
+}
+
+// Schnittstellen-Knoten (Bus-Koppler / Daten-Modul mit 4-Takt-Sync-Anzeige)
+function drawInterfaceNode(c, r, b) {
+  const flash = b.flash > 0;
+  drawIsoBox(c + 0.22, r + 0.22, 0.56, 0.56, 4, '#1e293b', '#0f172a', '#020617');
+  drawIsoBox(c + 0.28, r + 0.28, 0.44, 0.44, 14, flash ? '#ffffff' : '#0068a8', flash ? '#bae6fd' : '#0284c7', flash ? '#7dd3fc' : '#0369a1');
+  drawIsoBox(c + 0.34, r + 0.34, 0.32, 0.32, 17, flash ? '#4ade80' : '#38bdf8', '#475569', '#1e293b');
+  const topPt = toIso(c + 0.5, r + 0.5, 24);
+  if (flash) { ctx.strokeStyle = 'rgba(74, 222, 128, 0.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(topPt.x, topPt.y + 8, 15, 0, 7); ctx.stroke(); }
+  const barW = 24, barH = 5, bx = topPt.x - barW / 2, by = topPt.y - 4;
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+  for (let s = 0; s < 3; s++) {
+    ctx.fillStyle = s < b.beeps ? (b.beeps === 3 ? '#4ade80' : '#38bdf8') : '#334155';
+    ctx.fillRect(bx + s * 8, by, 7, barH);
+  }
 }
 function unlockAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === 'suspended') audioCtx.resume();
 }
+function playCapsuleBeep(step) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = 'sine'; osc.frequency.setValueAtTime(step === 3 ? 1250 : 920, now);
+  gain.gain.setValueAtTime(0.24, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.14);
+}
 function playExplosionSound() {
   if (!audioCtx) return;
-  const now = audioCtx.currentTime, dur = 0.55, buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate), data = buf.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  const noise = audioCtx.createBufferSource(); noise.buffer = buf;
-  const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.Q.value = 1.8;
-  filter.frequency.setValueAtTime(3200, now); filter.frequency.exponentialRampToValueAtTime(1100, now + dur);
-  const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.01, now);
-  gain.gain.linearRampToValueAtTime(0.42, now + 0.04); gain.gain.exponentialRampToValueAtTime(0.01, now + dur);
-  noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination); noise.start(now);
+  const now = audioCtx.currentTime, dur = 0.48, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(1400, now + 0.16); osc.frequency.exponentialRampToValueAtTime(320, now + dur);
+  gain.gain.setValueAtTime(0.26, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + dur);
 }
 function playEnemyDefeatSound() {
   if (!audioCtx) return;
   const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = 'sine'; osc.frequency.setValueAtTime(440, now); osc.frequency.setValueAtTime(660, now + 0.09); osc.frequency.setValueAtTime(880, now + 0.18);
+  osc.type = 'sine'; osc.frequency.setValueAtTime(520, now); osc.frequency.setValueAtTime(780, now + 0.09); osc.frequency.setValueAtTime(1040, now + 0.18);
   gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.30);
   osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.30);
 }
@@ -153,10 +296,36 @@ function playWinSound() {
   });
 }
 
+function updateHUD() {
+  statsEl.textContent = "Daten-Ports: " + player.maxBombs + " | Signal-Reichweite: " + player.bombRange + " | Verbunden: " + dockedUnits.length + "/4";
+}
+
+function triggerGameOver(reason) {
+  if (gameOver) return;
+  gameOver = true;
+  statusEl.textContent = "Bus-Störung!";
+  gameOverReason.textContent = reason;
+  gameOverScreen.classList.add('show');
+}
+
+function triggerWin() {
+  if (gameOver) return;
+  gameOver = true;
+  statusEl.textContent = "Schnittstellenverbindung aktiv!";
+  playWinSound();
+  const scene = document.getElementById('dcmScene');
+  scene.classList.remove('closed', 'steaming', 'revealed');
+  winScreen.classList.add('show');
+  setTimeout(() => scene.classList.add('closed'), 200);
+  setTimeout(() => { scene.classList.add('steaming'); playExplosionSound(); }, 950);
+  setTimeout(() => { scene.classList.remove('closed'); scene.classList.add('revealed'); }, 1850);
+}
+
 function init() {
-  grid = []; powerups = []; bombs = []; flames = []; enemies = []; gameOver = false; touchDir = null;
-  winScreen.classList.remove('show');
-  statusEl.textContent = "Kühle alle überhitzten Geräte herunter!";
+  grid = []; powerups = []; bombs = []; flames = []; enemies = []; dockedUnits = []; dockAnim = null; gameOver = false; touchDir = null;
+  winScreen.classList.remove('show'); gameOverScreen.classList.remove('show');
+  document.getElementById('dcmScene').classList.remove('closed', 'steaming', 'revealed');
+  statusEl.textContent = "Verbinde alle TCUs über die Schnittstelle!";
   let openSpots = [];
   for (let r = 0; r < ROWS; r++) {
     let row = [];
@@ -171,11 +340,11 @@ function init() {
   player = { r: 1, c: 1, x: 60, y: 60, targetX: 60, targetY: 60, moving: false, radius: 13, speed: PLAYER_SPEED, maxBombs: 1, bombRange: 2, alive: true };
   openSpots.sort(() => Math.random() - 0.5);
   openSpots.slice(0, 4).forEach(s => enemies.push({ x: (s.c + 0.5) * TILE, y: (s.r + 0.5) * TILE, radius: 13, speed: ENEMY_SPEED, dir: Math.floor(Math.random() * 4) }));
-  statsEl.textContent = "Kühlkapseln: " + player.maxBombs + " | Strahlweite: " + player.bombRange;
+  updateHUD();
 }
 
 const keys = {};
-window.addEventListener('keydown', e => { unlockAudio(); keys[e.code] = true; if (e.code === 'Space' && player.alive && !gameOver) placeBomb(); if (e.code === 'KeyR') init(); });
+window.addEventListener('keydown', e => { unlockAudio(); keys[e.code] = true; if (e.code === 'Space' && player.alive && !gameOver && !dockAnim) placeBomb(); if (e.code === 'KeyR') init(); });
 window.addEventListener('keyup', e => keys[e.code] = false);
 
 function getIsoSwipeDir(dx, dy) {
@@ -186,21 +355,21 @@ function getIsoSwipeDir(dx, dy) {
 }
 
 const touchPad = document.getElementById('touchPad');
-let lastTouchX = 0, lastTouchY = 0, activeTouchId = null;
+let anchorX = 0, anchorY = 0, activeTouchId = null;
 touchPad.addEventListener('touchstart', e => {
   e.preventDefault(); unlockAudio();
   const t = e.changedTouches.item(0);
-  if (activeTouchId === null && t) { activeTouchId = t.identifier; lastTouchX = t.clientX; lastTouchY = t.clientY; touchPad.classList.add('active'); }
+  if (activeTouchId === null && t) { activeTouchId = t.identifier; anchorX = t.clientX; anchorY = t.clientY; touchPad.classList.add('active'); }
 }, { passive: false });
 touchPad.addEventListener('touchmove', e => {
   e.preventDefault();
   for (let i = 0; i < e.changedTouches.length; i++) {
     const t = e.changedTouches.item(i);
     if (t && t.identifier === activeTouchId) {
-      const dx = t.clientX - lastTouchX, dy = t.clientY - lastTouchY;
-      if (Math.hypot(dx, dy) >= 8) {
+      const dx = t.clientX - anchorX, dy = t.clientY - anchorY, dist = Math.hypot(dx, dy);
+      if (dist >= 16) {
         touchDir = getIsoSwipeDir(dx, dy);
-        lastTouchX = t.clientX; lastTouchY = t.clientY;
+        if (dist > 42) { anchorX = t.clientX - (dx / dist) * 26; anchorY = t.clientY - (dy / dist) * 26; }
       }
     }
   }
@@ -213,13 +382,18 @@ function endTouch(e) {
 }
 touchPad.addEventListener('touchend', endTouch);
 touchPad.addEventListener('touchcancel', endTouch);
-document.getElementById('btnBomb').addEventListener('touchstart', e => { e.preventDefault(); unlockAudio(); if (player.alive && !gameOver) placeBomb(); }, { passive: false });
-document.getElementById('btnBomb').addEventListener('click', () => { unlockAudio(); if (player.alive && !gameOver) placeBomb(); });
+document.getElementById('btnBomb').addEventListener('touchstart', e => { e.preventDefault(); unlockAudio(); if (player.alive && !gameOver && !dockAnim) placeBomb(); }, { passive: false });
+document.getElementById('btnBomb').addEventListener('click', () => { unlockAudio(); if (player.alive && !gameOver && !dockAnim) placeBomb(); });
 document.getElementById('btnRestart').addEventListener('click', () => { unlockAudio(); init(); });
 document.getElementById('btnWinRestart').addEventListener('click', () => { unlockAudio(); init(); });
+document.getElementById('btnGameOverRestart').addEventListener('click', () => { unlockAudio(); init(); });
 function hasBombAt(r, c) { return bombs.some(b => b.r === r && b.c === c); }
 function isWalkable(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS && grid[r][c] === 0 && !hasBombAt(r, c); }
-function placeBomb() { if (bombs.length >= player.maxBombs) return; const c = Math.floor(player.x / TILE), r = Math.floor(player.y / TILE); if (!hasBombAt(r, c)) bombs.push({ r: r, c: c, timer: 300, range: player.bombRange }); }
+function placeBomb() {
+  if (bombs.length >= player.maxBombs) return;
+  const c = Math.floor(player.x / TILE), r = Math.floor(player.y / TILE);
+  if (!hasBombAt(r, c)) bombs.push({ r: r, c: c, timer: 300, beeps: 0, flash: 0, range: player.bombRange });
+}
 function canEnemyMove(x, y, rad) { const m = rad - 2; return [{ x: x - m, y: y - m }, { x: x + m, y: y - m }, { x: x - m, y: y + m }, { x: x + m, y: y + m }].every(p => { const c = Math.floor(p.x / TILE), r = Math.floor(p.y / TILE); return grid[r][c] === 0 && !hasBombAt(r, c); }); }
 function explode(bomb) {
   const idx = bombs.indexOf(bomb); if (idx > -1) bombs.splice(idx, 1); playExplosionSound();
@@ -239,37 +413,71 @@ function getDir() {
   if (keys['ArrowLeft'] || keys['KeyA']) return { dr: 0, dc: -1 }; if (keys['ArrowRight'] || keys['KeyD']) return { dr: 0, dc: 1 };
   return touchDir;
 }
-function update() {
+function update(dt) {
   if (gameOver) return;
+  if (dockAnim) {
+    const target = dockAnim.pts[dockAnim.step];
+    const dx = target.x - dockAnim.x, dy = target.y - dockAnim.y, dist = Math.hypot(dx, dy);
+    const moveStep = 0.24 * dt;
+    if (dist <= moveStep) {
+      dockAnim.x = target.x; dockAnim.y = target.y;
+      dockAnim.step++;
+      if (dockAnim.step >= dockAnim.pts.length) {
+        dockedUnits.push({ gx: dockAnim.x, gy: dockAnim.y });
+        dockAnim = null;
+        updateHUD();
+        if (enemies.length === 0) triggerWin();
+        else statusEl.textContent = "TCU gekoppelt! (" + dockedUnits.length + "/4)";
+      }
+    } else {
+      dockAnim.x += (dx / dist) * moveStep;
+      dockAnim.y += (dy / dist) * moveStep;
+    }
+    return;
+  }
+  const pStep = player.speed * dt;
   if (!player.moving) {
     const d = getDir();
     if (d && isWalkable(player.r + d.dr, player.c + d.dc)) { player.r += d.dr; player.c += d.dc; player.targetX = (player.c + 0.5) * TILE; player.targetY = (player.r + 0.5) * TILE; player.moving = true; }
   }
   if (player.moving) {
     const dx = player.targetX - player.x, dy = player.targetY - player.y, dist = Math.hypot(dx, dy);
-    if (dist <= player.speed) {
+    if (dist <= pStep) {
       player.x = player.targetX; player.y = player.targetY; player.moving = false;
       const d = getDir();
       if (d && isWalkable(player.r + d.dr, player.c + d.dc)) { player.r += d.dr; player.c += d.dc; player.targetX = (player.c + 0.5) * TILE; player.targetY = (player.r + 0.5) * TILE; player.moving = true; }
-    } else { player.x += (dx / dist) * player.speed; player.y += (dy / dist) * player.speed; }
+    } else { player.x += (dx / dist) * pStep; player.y += (dy / dist) * pStep; }
   }
   const pCol = Math.floor(player.x / TILE), pRow = Math.floor(player.y / TILE);
-  for (let i = powerups.length - 1; i >= 0; i--) { const p = powerups[i]; if (grid[p.r][p.c] === 0 && p.r === pRow && p.c === pCol) { if (p.type === 'bomb') player.maxBombs++; else player.bombRange++; powerups.splice(i, 1); statsEl.textContent = "Kühlkapseln: " + player.maxBombs + " | Strahlweite: " + player.bombRange; } }
-  for (let i = bombs.length - 1; i >= 0; i--) if (--bombs[i].timer <= 0) explode(bombs[i]);
-  for (let i = flames.length - 1; i >= 0; i--) if (--flames[i].timer <= 0) flames.splice(i, 1);
+  for (let i = powerups.length - 1; i >= 0; i--) { const p = powerups[i]; if (grid[p.r][p.c] === 0 && p.r === pRow && p.c === pCol) { if (p.type === 'bomb') player.maxBombs++; else player.bombRange++; powerups.splice(i, 1); updateHUD(); } }
+  for (let i = bombs.length - 1; i >= 0; i--) {
+    const b = bombs[i]; b.timer -= dt; if (b.flash > 0) b.flash -= dt;
+    const elapsedSteps = Math.floor((300 - b.timer) / 75);
+    if (elapsedSteps > b.beeps && b.beeps < 3) { b.beeps++; b.flash = 14; playCapsuleBeep(b.beeps); }
+    if (b.timer <= 0) explode(b);
+  }
+  for (let i = flames.length - 1; i >= 0; i--) { flames[i].timer -= dt; if (flames[i].timer <= 0) flames.splice(i, 1); }
   const mDirs = [{ vx: 0, vy: -1 }, { vx: 0, vy: 1 }, { vx: -1, vy: 0 }, { vx: 1, vy: 0 }];
   enemies.forEach(e => {
-    const d = mDirs[e.dir];
-    if (canEnemyMove(e.x + d.vx * e.speed, e.y + d.vy * e.speed, e.radius)) { e.x += d.vx * e.speed; e.y += d.vy * e.speed; if (Math.random() < 0.02) e.dir = Math.floor(Math.random() * 4); } else e.dir = Math.floor(Math.random() * 4);
-    if (Math.hypot(player.x - e.x, player.y - e.y) < player.radius + e.radius) { gameOver = true; statusEl.textContent = "Störung! Von einem überhitzten Gerät gerammt."; }
+    const d = mDirs[e.dir], eStep = e.speed * dt;
+    if (canEnemyMove(e.x + d.vx * eStep, e.y + d.vy * eStep, e.radius)) { e.x += d.vx * eStep; e.y += d.vy * eStep; if (Math.random() < 0.02 * dt) e.dir = Math.floor(Math.random() * 4); } else e.dir = Math.floor(Math.random() * 4);
+    if (Math.hypot(player.x - e.x, player.y - e.y) < player.radius + e.radius) triggerGameOver("Bus-Kollision! Eine nicht verbundene TCU hat deinen Schrank gerammt.");
   });
-  flames.forEach(f => {
-    if (pRow === f.r && pCol === f.c) { gameOver = true; statusEl.textContent = "Schockfrost! Eigener Kühlstrahl getroffen."; }
-    for (let i = enemies.length - 1; i >= 0; i--) if (Math.floor(enemies[i].y / TILE) === f.r && Math.floor(enemies[i].x / TILE) === f.c) { enemies.splice(i, 1); playEnemyDefeatSound(); }
-  });
-  if (enemies.length === 0 && !gameOver) { gameOver = true; statusEl.textContent = "Temperatur optimal!"; playWinSound(); winScreen.classList.add('show'); }
+  for (let fIdx = 0; fIdx < flames.length; fIdx++) {
+    const f = flames[fIdx];
+    if (pRow === f.r && pCol === f.c) { triggerGameOver("Signal-Überlastung! Du standest direkt im eigenen Daten-Impuls."); break; }
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      if (Math.floor(enemies[i].y / TILE) === f.r && Math.floor(enemies[i].x / TILE) === f.c) {
+        const defeated = enemies.splice(i, 1);
+        const slot = dockedUnits.length, sx = defeated.x / TILE, sy = defeated.y / TILE, ty = 1.6 + slot * 1.35;
+        dockAnim = { x: sx, y: sy, step: 0, pts: [{ x: 14.8, y: sy }, { x: 14.8, y: ty }, { x: 15.85, y: ty }] };
+        statusEl.textContent = "Schnittstelle verbunden – TCU fährt an die Anlage...";
+        playEnemyDefeatSound(); break;
+      }
+    }
+    if (dockAnim) break;
+  }
 }
-
 function drawSolidWall(c, r) {
   const h = 19;
   drawIsoBox(c, r, 1, 1, h, '#94a3b8', '#475569', '#1e293b');
@@ -294,12 +502,8 @@ function drawWoodCrate(c, r) {
   ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
   ctx.moveTo(p3.x, p3.y); ctx.lineTo(b3.x, b3.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(p2.x, p2.y);
   ctx.moveTo(p2.x, p2.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(p1.x, p1.y);
-  for (let i = 1; i <= 2; i++) {
-    const t0 = toIso(x, y + (s / 3) * i, h), t1 = toIso(x + s, y + (s / 3) * i, h);
-    ctx.moveTo(t0.x, t0.y); ctx.lineTo(t1.x, t1.y);
-  }
-  ctx.moveTo(p3.x, p3.y); ctx.lineTo(b2.x, b2.y);
-  ctx.moveTo(p2.x, p2.y); ctx.lineTo(b1.x, b1.y);
+  for (let i = 1; i <= 2; i++) { const t0 = toIso(x, y + (s / 3) * i, h), t1 = toIso(x + s, y + (s / 3) * i, h); ctx.moveTo(t0.x, t0.y); ctx.lineTo(t1.x, t1.y); }
+  ctx.moveTo(p3.x, p3.y); ctx.lineTo(b2.x, b2.y); ctx.moveTo(p2.x, p2.y); ctx.lineTo(b1.x, b1.y);
   ctx.stroke();
 }
 
@@ -310,32 +514,49 @@ function draw() {
       const p0 = toIso(c, r), p1 = toIso(c + 1, r), p2 = toIso(c + 1, r + 1), p3 = toIso(c, r + 1);
       ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
       const isBorder = (r === 1 || r === ROWS - 2 || c === 1 || c === COLS - 2);
-      ctx.fillStyle = isBorder ? '#3b4659' : ((r + c) % 2 === 0 ? '#333d4f' : '#2c3545');
-      ctx.fill();
-      ctx.strokeStyle = isBorder ? 'rgba(250, 204, 21, 0.22)' : 'rgba(15, 23, 42, 0.35)';
-      ctx.stroke();
+      ctx.fillStyle = isBorder ? '#3b4659' : ((r + c) % 2 === 0 ? '#333d4f' : '#2c3545'); ctx.fill();
+      ctx.strokeStyle = isBorder ? 'rgba(250, 204, 21, 0.22)' : 'rgba(15, 23, 42, 0.35)'; ctx.stroke();
     }
   }
+  drawDieCastingMachine(dockedUnits.length);
+  dockedUnits.forEach(u => drawRobamatUnit(u.gx, u.gy, false, 0.85));
+  bombs.forEach(b => {
+    const p0 = toIso(b.c + 0.1, b.r + 0.1), p1 = toIso(b.c + 0.9, b.r + 0.1), p2 = toIso(b.c + 0.9, b.r + 0.9), p3 = toIso(b.c + 0.1, b.r + 0.9);
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
+    ctx.fillStyle = b.flash > 0 ? 'rgba(74, 222, 128, 0.65)' : 'rgba(0, 104, 168, 0.35)'; ctx.fill();
+  });
   let items = [];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] > 0) items.push({ depth: r + c + 1, type: grid[r][c] === 1 ? 'wall' : 'crate', r: r, c: c });
   powerups.forEach(p => { if (grid[p.r][p.c] === 0) items.push({ depth: p.r + p.c + 0.5, type: 'powerup', obj: p }); });
-  bombs.forEach(b => items.push({ depth: b.r + b.c + 0.7, type: 'bomb', obj: b }));
-  flames.forEach(f => items.push({ depth: f.r + f.c + 0.8, type: 'flame', obj: f }));
+  bombs.forEach(b => items.push({ depth: b.r + b.c + 1.35, type: 'bomb', obj: b }));
+  flames.forEach(f => items.push({ depth: f.r + f.c + 1.4, type: 'flame', obj: f }));
   enemies.forEach(e => items.push({ depth: (e.x + e.y) / TILE, type: 'enemy', obj: e }));
   if (player.alive) items.push({ depth: (player.x + player.y) / TILE, type: 'player', obj: player });
 
   items.sort((a, b) => a.depth - b.depth).forEach(it => {
     if (it.type === 'wall') drawSolidWall(it.c, it.r);
     else if (it.type === 'crate') drawWoodCrate(it.c, it.r);
-    else if (it.type === 'powerup') drawIsoBox(it.obj.c + 0.25, it.obj.r + 0.25, 0.5, 0.5, 10, it.obj.type === 'bomb' ? '#38bdf8' : '#a5f3fc', it.obj.type === 'bomb' ? '#0284c7' : '#22d3ee', it.obj.type === 'bomb' ? '#0369a1' : '#0891b2');
-    else if (it.type === 'bomb') drawCoolantCapsule(it.obj.c, it.obj.r, it.obj.timer);
-    else if (it.type === 'flame') drawIsoBox(it.obj.c + 0.08, it.obj.r + 0.08, 0.84, 0.84, 15, '#e0f2fe', '#38bdf8', '#0284c7');
+    else if (it.type === 'powerup') drawIsoBox(it.obj.c + 0.25, it.obj.r + 0.25, 0.5, 0.5, 10, it.obj.type === 'bomb' ? '#4ade80' : '#38bdf8', it.obj.type === 'bomb' ? '#16a34a' : '#0284c7', it.obj.type === 'bomb' ? '#15803d' : '#0369a1');
+    else if (it.type === 'bomb') drawInterfaceNode(it.obj.c, it.obj.r, it.obj);
+    else if (it.type === 'flame') drawIsoBox(it.obj.c + 0.08, it.obj.r + 0.08, 0.84, 0.84, 15, '#bbf7d0', '#22c55e', '#0068a8');
     else if (it.type === 'enemy') drawRobamatUnit(it.obj.x / TILE, it.obj.y / TILE, true);
-    else if (it.type === 'player') drawRobamatUnit(it.obj.x / TILE, it.obj.y / TILE, false);
+    else if (it.type === 'player') drawMztCabinet(it.obj.x / TILE, it.obj.y / TILE);
   });
+
+  if (dockAnim) {
+    ctx.strokeStyle = 'rgba(74, 222, 128, 0.75)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    const startPt = toIso(dockAnim.x, dockAnim.y, 2); ctx.moveTo(startPt.x, startPt.y);
+    for (let s = dockAnim.step; s < dockAnim.pts.length; s++) {
+      const wp = toIso(dockAnim.pts[s].x, dockAnim.pts[s].y, 2); ctx.lineTo(wp.x, wp.y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+    drawRobamatUnit(dockAnim.x, dockAnim.y, false, 0.88);
+  }
 }
-function loop() { update(); draw(); requestAnimationFrame(loop); }
-init(); loop();
+let lastTime = 0;
+function loop(now = 0) { const dt = lastTime ? Math.min((now - lastTime) / 16.667, 2.5) : 1; lastTime = now; update(dt); draw(); requestAnimationFrame(loop); }
+init(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
