@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Iso Robamat Werkshalle</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    body { background: #0f131a; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100dvh; margin: 0; padding: 10px 12px 14px; overflow: hidden; }
+    .top-bar { width: 100%; max-width: 720px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .hud { font-size: 14px; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+    #status { font-weight: bold; color: #38bdf8; }
+    .btn-top-restart { background: #1e2533; border: 2px solid #64748b; border-radius: 10px; color: #fff; font-size: 13px; font-weight: bold; padding: 8px 12px; cursor: pointer; flex-shrink: 0; }
+    .game-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 720px; }
+    canvas { border: 3px solid #334155; background: #181e29; width: 100%; max-height: 56dvh; aspect-ratio: 720 / 480; border-radius: 10px; }
+    .overlay { position: absolute; inset: 0; background: rgba(10, 15, 26, 0.92); display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-radius: 10px; padding: 20px; }
+    .overlay.show { display: flex; }
+    .overlay h1 { font-size: 30px; margin: 0 0 10px; color: #38bdf8; }
+    .overlay p { font-size: 16px; margin: 0 0 20px; color: #e2e8f0; }
+    .btn-win { background: #06d6a0; color: #0f172a; border: none; border-radius: 14px; font-size: 18px; font-weight: bold; padding: 14px 28px; }
+    .controls-area { width: 100%; max-width: 500px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 4px 6px; }
+    .touch-pad {
+      flex: 1; height: 132px; max-width: 240px; border-radius: 22px; border: 2px solid rgba(148, 163, 184, 0.45); background-color: rgba(30, 37, 51, 0.75);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 120 120'%3E%3Cpath d='M45 15 H75 V45 H105 V75 H75 V105 H45 V75 H15 V45 H45 Z' fill='rgba(255,255,255,0.07)' stroke='rgba(255,255,255,0.18)' stroke-width='2'/%3E%3Cpolygon points='60,22 53,34 67,34' fill='rgba(255,255,255,0.22)'/%3E%3Cpolygon points='60,98 53,86 67,86' fill='rgba(255,255,255,0.22)'/%3E%3Cpolygon points='22,60 34,53 34,67' fill='rgba(255,255,255,0.22)'/%3E%3Cpolygon points='98,60 86,53 86,67' fill='rgba(255,255,255,0.22)'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: center; background-size: 108px 108px;
+    }
+    .touch-pad.active { border-color: #38bdf8; background-color: rgba(39, 49, 68, 0.95); }
+    .btn-bomb { width: 84px; height: 84px; border-radius: 50%; background: #0284c7; border: 3px solid #bae6fd; color: #fff; font-size: 34px; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(2, 132, 199, 0.55); margin-right: 6px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="hud"><span id="status">Kühle alle überhitzten Geräte herunter!</span><span id="stats">Kühlkapseln: 1 | Strahlweite: 2</span></div>
+    <button class="btn-top-restart" id="btnRestart">Neustart</button>
+  </div>
+  <div class="game-wrap">
+    <canvas id="game" width="720" height="480"></canvas>
+    <div class="overlay" id="winScreen">
+      <h1>❄️ TEMPERATUR OPTIMAL!</h1>
+      <p>Alle überhitzten Geräte erfolgreich abgekühlt!</p>
+      <button class="btn-win" id="btnWinRestart">Nochmal spielen</button>
+    </div>
+  </div>
+  <div class="controls-area">
+    <div class="touch-pad" id="touchPad"></div>
+    <button class="btn-bomb" id="btnBomb">❄️</button>
+  </div>
+<script>
+window.onerror = function(msg, url, line) { document.getElementById('status').textContent = "Fehler Zeile " + line + ": " + msg; };
+const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status'), statsEl = document.getElementById('stats'), winScreen = document.getElementById('winScreen');
+const TILE = 40, ROWS = 13, COLS = 15, ISO_W = 28, ISO_H = 17, ORIGIN_X = 360, ORIGIN_Y = 38;
+const ENEMY_SPEED = 0.75, PLAYER_SPEED = ENEMY_SPEED * 1.3;
+let grid = [], powerups = [], bombs = [], flames = [], enemies = [], player = {}, gameOver = false, audioCtx = null, touchDir = null;
+
+function toIso(gx, gy, gz = 0) {
+  return { x: ORIGIN_X + (gx - gy) * ISO_W, y: ORIGIN_Y + (gx + gy) * ISO_H - gz };
+}
+
+function drawIsoBox(gx, gy, w, d, h, topCol, leftCol, rightCol) {
+  const p0 = toIso(gx, gy, h), p1 = toIso(gx + w, gy, h), p2 = toIso(gx + w, gy + d, h), p3 = toIso(gx, gy + d, h);
+  const b1 = toIso(gx + w, gy, 0), b2 = toIso(gx + w, gy + d, 0), b3 = toIso(gx, gy + d, 0);
+  ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(b3.x, b3.y); ctx.closePath();
+  ctx.fillStyle = leftCol; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(p2.x, p2.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.closePath();
+  ctx.fillStyle = rightCol; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
+  ctx.fillStyle = topCol; ctx.fill();
+}
+
+function drawIsoQuad(p0, p1, p2, p3, col, strokeCol = null) {
+  ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
+  ctx.fillStyle = col; ctx.fill();
+  if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.8; ctx.stroke(); }
+}
+
+function drawRobamatUnit(gx, gy, isEnemy) {
+  const w = 0.62, d = 0.82, x = gx - w / 2, y = gy - d / 2, H = 38;
+  drawIsoQuad(toIso(x - 0.04, y - 0.04, 0), toIso(x + w + 0.06, y - 0.04, 0), toIso(x + w + 0.06, y + d + 0.06, 0), toIso(x - 0.04, y + d + 0.06, 0), 'rgba(0,0,0,0.28)');
+  drawIsoBox(x + 0.04, y + d - 0.14, 0.13, 0.13, 4.5, '#cbd5e1', '#94a3b8', '#475569');
+  drawIsoBox(x + w - 0.17, y + d - 0.14, 0.13, 0.13, 4.5, '#cbd5e1', '#94a3b8', '#475569');
+  drawIsoBox(x + w - 0.17, y + 0.04, 0.13, 0.13, 4.5, '#cbd5e1', '#94a3b8', '#475569');
+  const frameTop = isEnemy ? '#7f1d1d' : '#334155', frameLeft = isEnemy ? '#991b1b' : '#475569', frameRight = isEnemy ? '#450a0a' : '#1e293b';
+  drawIsoBox(x, y, w, d, H, frameTop, frameLeft, frameRight);
+  drawIsoBox(x + 0.08, y + 0.08, w - 0.16, d - 0.16, H + 1.2, '#0f172a', '#1e293b', '#020617');
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 0.9;
+  for (let i = 1; i <= 3; i++) {
+    const l0 = toIso(x + 0.10, y + 0.08 + ((d - 0.16) / 4) * i, H + 1.3), l1 = toIso(x + w - 0.10, y + 0.08 + ((d - 0.16) / 4) * i, H + 1.3);
+    ctx.beginPath(); ctx.moveTo(l0.x, l0.y); ctx.lineTo(l1.x, l1.y); ctx.stroke();
+  }
+  const frontCol = isEnemy ? '#fecaca' : '#ffffff';
+  drawIsoQuad(toIso(x + 0.05, y + d + 0.01, H - 2), toIso(x + w - 0.05, y + d + 0.01, H - 2), toIso(x + w - 0.05, y + d + 0.01, 8), toIso(x + 0.05, y + d + 0.01, 8), frontCol, '#0f172a');
+  drawIsoQuad(toIso(x + 0.06, y + d + 0.01, 6.5), toIso(x + w - 0.06, y + d + 0.01, 6.5), toIso(x + w - 0.06, y + d + 0.01, 2.5), toIso(x + 0.06, y + d + 0.01, 2.5), frontCol, '#1e293b');
+  drawIsoQuad(toIso(x + 0.12, y + d + 0.015, H - 4.5), toIso(x + w - 0.12, y + d + 0.015, H - 4.5), toIso(x + w - 0.12, y + d + 0.015, H - 11.5), toIso(x + 0.12, y + d + 0.015, H - 11.5), '#090d16');
+  const dispC = toIso(gx, y + d + 0.02, H - 8);
+  ctx.fillStyle = isEnemy ? '#ef4444' : '#38bdf8'; ctx.fillRect(dispC.x - 4.5, dispC.y - 2, 9, 2.2);
+  ctx.fillStyle = isEnemy ? '#facc15' : '#4ade80'; ctx.fillRect(dispC.x - 4.5, dispC.y + 1, 5, 1.4);
+  const knob = toIso(x + 0.17, y + d + 0.02, H - 16);
+  ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(knob.x, knob.y, 3.4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(knob.x, knob.y, 2.1, 0, 7); ctx.fill();
+  const handleTop = toIso(x + w - 0.11, y + d + 0.02, H - 15), handleBot = toIso(x + w - 0.11, y + d + 0.02, H - 21);
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(handleTop.x, handleTop.y); ctx.lineTo(handleBot.x, handleBot.y); ctx.stroke();
+  for (let s = 0; s < 3; s++) {
+    const sl0 = toIso(x + 0.14, y + d + 0.015, 16 - s * 2), sl1 = toIso(x + w - 0.14, y + d + 0.015, 16 - s * 2);
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(sl0.x, sl0.y); ctx.lineTo(sl1.x, sl1.y); ctx.stroke();
+  }
+  const m1 = toIso(x + 0.20, y + d + 0.02, 10), m2 = toIso(x + w - 0.20, y + d + 0.02, 10);
+  ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(m1.x, m1.y, 2.2, 0, 7); ctx.arc(m2.x, m2.y, 2.2, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(m1.x, m1.y, 1.3, 0, 7); ctx.arc(m2.x, m2.y, 1.3, 0, 7); ctx.fill();
+  const sideCol = isEnemy ? '#fca5a5' : '#f8fafc';
+  drawIsoQuad(toIso(x + w + 0.01, y + 0.12, H - 3), toIso(x + w + 0.01, y + d - 0.10, H - 3), toIso(x + w + 0.01, y + d - 0.10, 8), toIso(x + w + 0.01, y + 0.12, 8), sideCol, '#334155');
+  drawIsoQuad(toIso(x + w + 0.015, y + d - 0.22, H - 5), toIso(x + w + 0.015, y + d - 0.14, H - 5), toIso(x + w + 0.015, y + d - 0.14, 10), toIso(x + w + 0.015, y + d - 0.22, 10), isEnemy ? '#dc2626' : '#0284c7');
+  drawIsoQuad(toIso(x + w + 0.015, y + 0.20, 14), toIso(x + w + 0.015, y + 0.34, 14), toIso(x + w + 0.015, y + 0.34, 11), toIso(x + w + 0.015, y + 0.20, 11), '#475569');
+}
+
+function drawCoolantCapsule(c, r, timer) {
+  const pulse = timer % 20 < 10;
+  drawIsoBox(c + 0.24, r + 0.24, 0.52, 0.52, 3, '#334155', '#1e293b', '#0f172a');
+  drawIsoBox(c + 0.30, r + 0.30, 0.40, 0.40, 14, '#38bdf8', '#0284c7', '#0369a1');
+  drawIsoBox(c + 0.28, r + 0.28, 0.44, 0.44, 10, '#f8fafc', '#e2e8f0', '#cbd5e1');
+  drawIsoBox(c + 0.30, r + 0.30, 0.40, 0.40, 8, '#38bdf8', '#0284c7', '#0369a1');
+  drawIsoBox(c + 0.39, r + 0.39, 0.22, 0.22, 18, pulse ? '#ffffff' : '#7dd3fc', '#94a3b8', '#64748b');
+}
+function unlockAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function playExplosionSound() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime, dur = 0.55, buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate), data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const noise = audioCtx.createBufferSource(); noise.buffer = buf;
+  const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.Q.value = 1.8;
+  filter.frequency.setValueAtTime(3200, now); filter.frequency.exponentialRampToValueAtTime(1100, now + dur);
+  const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.01, now);
+  gain.gain.linearRampToValueAtTime(0.42, now + 0.04); gain.gain.exponentialRampToValueAtTime(0.01, now + dur);
+  noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination); noise.start(now);
+}
+function playEnemyDefeatSound() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = 'sine'; osc.frequency.setValueAtTime(440, now); osc.frequency.setValueAtTime(660, now + 0.09); osc.frequency.setValueAtTime(880, now + 0.18);
+  gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.30);
+  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.30);
+}
+function playWinSound() {
+  if (!audioCtx) return;
+  [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+    const now = audioCtx.currentTime + idx * 0.11, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.35);
+  });
+}
+
+function init() {
+  grid = []; powerups = []; bombs = []; flames = []; enemies = []; gameOver = false; touchDir = null;
+  winScreen.classList.remove('show');
+  statusEl.textContent = "Kühle alle überhitzten Geräte herunter!";
+  let openSpots = [];
+  for (let r = 0; r < ROWS; r++) {
+    let row = [];
+    for (let c = 0; c < COLS; c++) {
+      if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1 || (r % 2 === 0 && c % 2 === 0)) row.push(1);
+      else if (r <= 2 && c <= 2) row.push(0);
+      else if (Math.random() < 0.6) { row.push(2); if (Math.random() < 0.25) powerups.push({ r: r, c: c, type: Math.random() < 0.5 ? 'bomb' : 'range' }); }
+      else { row.push(0); if (r > 4 || c > 4) openSpots.push({ r: r, c: c }); }
+    }
+    grid.push(row);
+  }
+  player = { r: 1, c: 1, x: 60, y: 60, targetX: 60, targetY: 60, moving: false, radius: 13, speed: PLAYER_SPEED, maxBombs: 1, bombRange: 2, alive: true };
+  openSpots.sort(() => Math.random() - 0.5);
+  openSpots.slice(0, 4).forEach(s => enemies.push({ x: (s.c + 0.5) * TILE, y: (s.r + 0.5) * TILE, radius: 13, speed: ENEMY_SPEED, dir: Math.floor(Math.random() * 4) }));
+  statsEl.textContent = "Kühlkapseln: " + player.maxBombs + " | Strahlweite: " + player.bombRange;
+}
+
+const keys = {};
+window.addEventListener('keydown', e => { unlockAudio(); keys[e.code] = true; if (e.code === 'Space' && player.alive && !gameOver) placeBomb(); if (e.code === 'KeyR') init(); });
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+function getIsoSwipeDir(dx, dy) {
+  if (dx >= 0 && dy < 0) return { dr: -1, dc: 0 };
+  if (dx < 0 && dy >= 0) return { dr: 1, dc: 0 };
+  if (dx < 0 && dy < 0) return { dr: 0, dc: -1 };
+  return { dr: 0, dc: 1 };
+}
+
+const touchPad = document.getElementById('touchPad');
+let lastTouchX = 0, lastTouchY = 0, activeTouchId = null;
+touchPad.addEventListener('touchstart', e => {
+  e.preventDefault(); unlockAudio();
+  const t = e.changedTouches.item(0);
+  if (activeTouchId === null && t) { activeTouchId = t.identifier; lastTouchX = t.clientX; lastTouchY = t.clientY; touchPad.classList.add('active'); }
+}, { passive: false });
+touchPad.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches.item(i);
+    if (t && t.identifier === activeTouchId) {
+      const dx = t.clientX - lastTouchX, dy = t.clientY - lastTouchY;
+      if (Math.hypot(dx, dy) >= 8) {
+        touchDir = getIsoSwipeDir(dx, dy);
+        lastTouchX = t.clientX; lastTouchY = t.clientY;
+      }
+    }
+  }
+}, { passive: false });
+function endTouch(e) {
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches.item(i);
+    if (t && t.identifier === activeTouchId) { activeTouchId = null; touchDir = null; touchPad.classList.remove('active'); }
+  }
+}
+touchPad.addEventListener('touchend', endTouch);
+touchPad.addEventListener('touchcancel', endTouch);
+document.getElementById('btnBomb').addEventListener('touchstart', e => { e.preventDefault(); unlockAudio(); if (player.alive && !gameOver) placeBomb(); }, { passive: false });
+document.getElementById('btnBomb').addEventListener('click', () => { unlockAudio(); if (player.alive && !gameOver) placeBomb(); });
+document.getElementById('btnRestart').addEventListener('click', () => { unlockAudio(); init(); });
+document.getElementById('btnWinRestart').addEventListener('click', () => { unlockAudio(); init(); });
+function hasBombAt(r, c) { return bombs.some(b => b.r === r && b.c === c); }
+function isWalkable(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS && grid[r][c] === 0 && !hasBombAt(r, c); }
+function placeBomb() { if (bombs.length >= player.maxBombs) return; const c = Math.floor(player.x / TILE), r = Math.floor(player.y / TILE); if (!hasBombAt(r, c)) bombs.push({ r: r, c: c, timer: 300, range: player.bombRange }); }
+function canEnemyMove(x, y, rad) { const m = rad - 2; return [{ x: x - m, y: y - m }, { x: x + m, y: y - m }, { x: x - m, y: y + m }, { x: x + m, y: y + m }].every(p => { const c = Math.floor(p.x / TILE), r = Math.floor(p.y / TILE); return grid[r][c] === 0 && !hasBombAt(r, c); }); }
+function explode(bomb) {
+  const idx = bombs.indexOf(bomb); if (idx > -1) bombs.splice(idx, 1); playExplosionSound();
+  [{ dr: 0, dc: 0 }, { dr: -1, dc: 0 }, { dr: 1, dc: 0 }, { dr: 0, dc: -1 }, { dr: 0, dc: 1 }].forEach(d => {
+    const steps = (d.dr === 0 && d.dc === 0) ? 0 : bomb.range;
+    for (let i = (d.dr === 0 && d.dc === 0 ? 0 : 1); i <= steps; i++) {
+      const nr = bomb.r + d.dr * i, nc = bomb.c + d.dc * i;
+      if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || grid[nr][nc] === 1) break;
+      flames.push({ r: nr, c: nc, timer: 30 });
+      const other = bombs.find(b => b.r === nr && b.c === nc); if (other) explode(other);
+      if (grid[nr][nc] === 2) { grid[nr][nc] = 0; break; }
+    }
+  });
+}
+function getDir() {
+  if (keys['ArrowUp'] || keys['KeyW']) return { dr: -1, dc: 0 }; if (keys['ArrowDown'] || keys['KeyS']) return { dr: 1, dc: 0 };
+  if (keys['ArrowLeft'] || keys['KeyA']) return { dr: 0, dc: -1 }; if (keys['ArrowRight'] || keys['KeyD']) return { dr: 0, dc: 1 };
+  return touchDir;
+}
+function update() {
+  if (gameOver) return;
+  if (!player.moving) {
+    const d = getDir();
+    if (d && isWalkable(player.r + d.dr, player.c + d.dc)) { player.r += d.dr; player.c += d.dc; player.targetX = (player.c + 0.5) * TILE; player.targetY = (player.r + 0.5) * TILE; player.moving = true; }
+  }
+  if (player.moving) {
+    const dx = player.targetX - player.x, dy = player.targetY - player.y, dist = Math.hypot(dx, dy);
+    if (dist <= player.speed) {
+      player.x = player.targetX; player.y = player.targetY; player.moving = false;
+      const d = getDir();
+      if (d && isWalkable(player.r + d.dr, player.c + d.dc)) { player.r += d.dr; player.c += d.dc; player.targetX = (player.c + 0.5) * TILE; player.targetY = (player.r + 0.5) * TILE; player.moving = true; }
+    } else { player.x += (dx / dist) * player.speed; player.y += (dy / dist) * player.speed; }
+  }
+  const pCol = Math.floor(player.x / TILE), pRow = Math.floor(player.y / TILE);
+  for (let i = powerups.length - 1; i >= 0; i--) { const p = powerups[i]; if (grid[p.r][p.c] === 0 && p.r === pRow && p.c === pCol) { if (p.type === 'bomb') player.maxBombs++; else player.bombRange++; powerups.splice(i, 1); statsEl.textContent = "Kühlkapseln: " + player.maxBombs + " | Strahlweite: " + player.bombRange; } }
+  for (let i = bombs.length - 1; i >= 0; i--) if (--bombs[i].timer <= 0) explode(bombs[i]);
+  for (let i = flames.length - 1; i >= 0; i--) if (--flames[i].timer <= 0) flames.splice(i, 1);
+  const mDirs = [{ vx: 0, vy: -1 }, { vx: 0, vy: 1 }, { vx: -1, vy: 0 }, { vx: 1, vy: 0 }];
+  enemies.forEach(e => {
+    const d = mDirs[e.dir];
+    if (canEnemyMove(e.x + d.vx * e.speed, e.y + d.vy * e.speed, e.radius)) { e.x += d.vx * e.speed; e.y += d.vy * e.speed; if (Math.random() < 0.02) e.dir = Math.floor(Math.random() * 4); } else e.dir = Math.floor(Math.random() * 4);
+    if (Math.hypot(player.x - e.x, player.y - e.y) < player.radius + e.radius) { gameOver = true; statusEl.textContent = "Störung! Von einem überhitzten Gerät gerammt."; }
+  });
+  flames.forEach(f => {
+    if (pRow === f.r && pCol === f.c) { gameOver = true; statusEl.textContent = "Schockfrost! Eigener Kühlstrahl getroffen."; }
+    for (let i = enemies.length - 1; i >= 0; i--) if (Math.floor(enemies[i].y / TILE) === f.r && Math.floor(enemies[i].x / TILE) === f.c) { enemies.splice(i, 1); playEnemyDefeatSound(); }
+  });
+  if (enemies.length === 0 && !gameOver) { gameOver = true; statusEl.textContent = "Temperatur optimal!"; playWinSound(); winScreen.classList.add('show'); }
+}
+
+function drawSolidWall(c, r) {
+  const h = 19;
+  drawIsoBox(c, r, 1, 1, h, '#94a3b8', '#475569', '#1e293b');
+  const p0 = toIso(c, r, h), p1 = toIso(c + 1, r, h), p2 = toIso(c + 1, r + 1, h), p3 = toIso(c, r + 1, h);
+  const b1 = toIso(c + 1, r, 0), b2 = toIso(c + 1, r + 1, 0), b3 = toIso(c, r + 1, 0);
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
+  ctx.moveTo(p3.x, p3.y); ctx.lineTo(b3.x, b3.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(p2.x, p2.y);
+  ctx.moveTo(p2.x, p2.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(p1.x, p1.y);
+  ctx.stroke();
+}
+
+function drawWoodCrate(c, r) {
+  const x = c + 0.08, y = r + 0.08, s = 0.84, h = 14;
+  drawIsoBox(x, y, s, s, h, '#e09f5a', '#b97432', '#8c5219');
+  drawIsoBox(x + 0.09, y + 0.09, s - 0.18, s - 0.18, h + 0.6, '#eab676', '#c6823e', '#9a5d22');
+  const p0 = toIso(x, y, h), p1 = toIso(x + s, y, h), p2 = toIso(x + s, y + s, h), p3 = toIso(x, y + s, h);
+  const b1 = toIso(x + s, y, 0), b2 = toIso(x + s, y + s, 0), b3 = toIso(x, y + s, 0);
+  ctx.strokeStyle = '#4a2508'; ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
+  ctx.moveTo(p3.x, p3.y); ctx.lineTo(b3.x, b3.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(p2.x, p2.y);
+  ctx.moveTo(p2.x, p2.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(p1.x, p1.y);
+  for (let i = 1; i <= 2; i++) {
+    const t0 = toIso(x, y + (s / 3) * i, h), t1 = toIso(x + s, y + (s / 3) * i, h);
+    ctx.moveTo(t0.x, t0.y); ctx.lineTo(t1.x, t1.y);
+  }
+  ctx.moveTo(p3.x, p3.y); ctx.lineTo(b2.x, b2.y);
+  ctx.moveTo(p2.x, p2.y); ctx.lineTo(b1.x, b1.y);
+  ctx.stroke();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const p0 = toIso(c, r), p1 = toIso(c + 1, r), p2 = toIso(c + 1, r + 1), p3 = toIso(c, r + 1);
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
+      const isBorder = (r === 1 || r === ROWS - 2 || c === 1 || c === COLS - 2);
+      ctx.fillStyle = isBorder ? '#3b4659' : ((r + c) % 2 === 0 ? '#333d4f' : '#2c3545');
+      ctx.fill();
+      ctx.strokeStyle = isBorder ? 'rgba(250, 204, 21, 0.22)' : 'rgba(15, 23, 42, 0.35)';
+      ctx.stroke();
+    }
+  }
+  let items = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] > 0) items.push({ depth: r + c + 1, type: grid[r][c] === 1 ? 'wall' : 'crate', r: r, c: c });
+  powerups.forEach(p => { if (grid[p.r][p.c] === 0) items.push({ depth: p.r + p.c + 0.5, type: 'powerup', obj: p }); });
+  bombs.forEach(b => items.push({ depth: b.r + b.c + 0.7, type: 'bomb', obj: b }));
+  flames.forEach(f => items.push({ depth: f.r + f.c + 0.8, type: 'flame', obj: f }));
+  enemies.forEach(e => items.push({ depth: (e.x + e.y) / TILE, type: 'enemy', obj: e }));
+  if (player.alive) items.push({ depth: (player.x + player.y) / TILE, type: 'player', obj: player });
+
+  items.sort((a, b) => a.depth - b.depth).forEach(it => {
+    if (it.type === 'wall') drawSolidWall(it.c, it.r);
+    else if (it.type === 'crate') drawWoodCrate(it.c, it.r);
+    else if (it.type === 'powerup') drawIsoBox(it.obj.c + 0.25, it.obj.r + 0.25, 0.5, 0.5, 10, it.obj.type === 'bomb' ? '#38bdf8' : '#a5f3fc', it.obj.type === 'bomb' ? '#0284c7' : '#22d3ee', it.obj.type === 'bomb' ? '#0369a1' : '#0891b2');
+    else if (it.type === 'bomb') drawCoolantCapsule(it.obj.c, it.obj.r, it.obj.timer);
+    else if (it.type === 'flame') drawIsoBox(it.obj.c + 0.08, it.obj.r + 0.08, 0.84, 0.84, 15, '#e0f2fe', '#38bdf8', '#0284c7');
+    else if (it.type === 'enemy') drawRobamatUnit(it.obj.x / TILE, it.obj.y / TILE, true);
+    else if (it.type === 'player') drawRobamatUnit(it.obj.x / TILE, it.obj.y / TILE, false);
+  });
+}
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+init(); loop();
+</script>
+</body>
+</html>
