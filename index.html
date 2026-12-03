@@ -50,21 +50,21 @@
       };
     };
   </script>
-  <style>
+<style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     html, body { touch-action: none; }
-    body { background: #0f131a; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100dvh; margin: 0; padding: 10px 12px 14px; overflow: hidden; }
+    body { background: #0f131a; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100dvh; margin: 0; padding: 6px 8px 10px; overflow: hidden; }
     button, .menu-card { touch-action: manipulation; cursor: pointer; }
-    .top-bar { width: 100%; max-width: 720px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .hud { font-size: 13px; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+    .top-bar { width: 100%; max-width: 720px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .hud { font-size: 12px; display: flex; flex-direction: column; gap: 1px; text-align: left; }
     #status { font-weight: bold; color: #38bdf8; }
-    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .btn-top-restart { background: #1e2533; border: 2px solid #64748b; border-radius: 10px; color: #fff; font-size: 13px; font-weight: bold; padding: 8px 11px; display: inline-flex; align-items: center; justify-content: center; }
+    .top-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .btn-top-restart { background: #1e2533; border: 2px solid #64748b; border-radius: 10px; color: #fff; font-size: 12px; font-weight: bold; padding: 6px 9px; display: inline-flex; align-items: center; justify-content: center; }
     .btn-top-restart.active { border-color: #38bdf8; background: #0f2942; }
     .controls-area.swapped { flex-direction: row-reverse; }
     .controls-area.swapped .btn-bomb { margin-right: 0; margin-left: 6px; }
-    .game-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 720px; }
-    canvas { border: 3px solid #334155; background: #181e29; width: 100%; max-height: 56dvh; aspect-ratio: 720 / 480; border-radius: 10px; touch-action: none; }
+    .game-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 720px; flex: 1; min-height: 0; }
+    canvas { border: 2px solid #334155; background: #181e29; width: 100%; height: 100%; max-height: 64dvh; object-fit: contain; border-radius: 10px; touch-action: none; }
     .overlay { position: fixed; inset: 0; background: rgba(10, 15, 26, 0.97); display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 16px; overflow-y: auto; z-index: 50; touch-action: auto; }
     .overlay.show { display: flex; }
     .overlay.win-theme { background: radial-gradient(circle at center, #1b2436 0%, #0f1522 72%, #090d16 100%); color: #f8fafc; }
@@ -134,21 +134,34 @@
       35% { opacity: 1; transform: translateX(16px) rotateY(-52deg) scale(0.74); box-shadow: 0 0 26px rgba(249, 115, 22, 0.75); }
       100% { opacity: 1; transform: translateX(0px) rotateY(0deg) scale(1); box-shadow: 0 8px 28px rgba(56, 189, 248, 0.45); }
     }
-    .controls-area { width: 100%; max-width: 500px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 4px 6px; }
+    .controls-area { width: 100%; max-width: 500px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 4px 4px 4px; }
     .touch-pad {
-      flex: 1; height: 132px; max-width: 240px; border-radius: 22px; border: 2px solid rgba(148, 163, 184, 0.45); background-color: rgba(30, 37, 51, 0.75);
+      flex: 1; height: 126px; max-width: 230px; border-radius: 22px; border: 2px solid rgba(148, 163, 184, 0.45); background-color: rgba(30, 37, 51, 0.75);
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 120 120'%3E%3Cpath d='M45 15 H75 V45 H105 V75 H75 V105 H45 V75 H15 V45 H45 Z' fill='rgba(255,255,255,0.07)' stroke='rgba(255,255,255,0.18)' stroke-width='2'/%3E%3Cpolygon points='60,22 53,34 67,34' fill='rgba(255,255,255,0.22)'/%3E%3Cpolygon points='60,98 53,86 67,86' fill='rgba(255,255,255,0.22)'/%3E%3Cpolygon points='22,60 34,53 34,67' fill='rgba(255,255,255,0.22)'/%3E%3Cpolygon points='98,60 86,53 86,67' fill='rgba(255,255,255,0.22)'/%3E%3C/svg%3E");
-      background-repeat: no-repeat; background-position: center; background-size: 108px 108px;
+      background-repeat: no-repeat; background-position: center; background-size: 102px 102px;
       touch-action: none;
     }
     .touch-pad.active { border-color: #38bdf8; background-color: rgba(39, 49, 68, 0.95); }
-    .btn-bomb { width: 84px; height: 84px; border-radius: 50%; background: #581c87; border: 3px solid #d8b4fe; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(147, 51, 234, 0.6); margin-right: 6px; flex-shrink: 0; touch-action: none; }
+    .dpad-box { display: none; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 4px; width: 156px; height: 126px; flex-shrink: 0; touch-action: none; }
+    .dpad-btn { background: #1e293b; border: 2px solid #475569; border-radius: 12px; color: #e2e8f0; font-size: 16px; font-weight: bold; display: flex; align-items: center; justify-content: center; touch-action: none; }
+    .dpad-btn.pressed { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn-bomb { width: 82px; height: 82px; border-radius: 50%; background: #581c87; border: 3px solid #d8b4fe; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(147, 51, 234, 0.6); margin-right: 6px; flex-shrink: 0; touch-action: none; }
+    @media (max-width: 680px) {
+      .touch-pad { height: 110px; }
+      .dpad-box { width: 146px; height: 112px; }
+      .btn-bomb { width: 76px; height: 76px; }
+    }
   </style>
 </head>
 <body>
   <div class="top-bar">
     <div class="hud"><span id="status">Modus wählen...</span><span id="stats">Daten-Ports: 1 | Signal-Reichweite: 2</span></div>
     <div class="top-actions">
+      <button class="btn-top-restart" id="btnDpadToggle" onclick="toggleDpadMode()" title="Steuerkreuz / Touchpad umschalten" aria-label="Steuerkreuz umschalten">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+          <path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7V2z"/>
+        </svg>
+      </button>
       <button class="btn-top-restart" id="btnSwapControls" onclick="toggleControlsLayout()" title="Steuerung links/rechts tauschen" aria-label="Steuerung tauschen">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M7 16V4M7 4L3 8M7 4L11 8" transform="rotate(90 12 12)"/>
@@ -163,8 +176,13 @@
   </div>
   <div class="controls-area" id="controlsArea">
     <div class="touch-pad" id="touchPad"></div>
+    <div class="dpad-box" id="dpadBox">
+      <div></div><button class="dpad-btn" id="dpUp" aria-label="Hoch">▲</button><div></div>
+      <button class="dpad-btn" id="dpLeft" aria-label="Links">◀</button><div style="background:#0f172a;border-radius:10px;border:1px solid #334155;"></div><button class="dpad-btn" id="dpRight" aria-label="Rechts">▶</button>
+      <div></div><button class="dpad-btn" id="dpDown" aria-label="Runter">▼</button><div></div>
+    </div>
     <button class="btn-bomb" id="btnBomb" aria-label="M12B Schnittstelle">
-      <svg viewBox="0 0 64 64" width="54" height="54">
+      <svg viewBox="0 0 64 64" width="52" height="52">
         <circle cx="32" cy="32" r="28" fill="#94a3b8" stroke="#1e293b" stroke-width="2.5"/>
         <circle cx="32" cy="32" r="23" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
         <circle cx="32" cy="32" r="18" fill="#581c87" stroke="#3b0764" stroke-width="1.5"/>
@@ -201,8 +219,7 @@
       </button>
     </div>
   </div>
-
-  <div class="overlay" id="lobbyScreen">
+<div class="overlay" id="lobbyScreen">
     <h1 id="lobbyTitle">MULTIPLAYER LOBBY</h1>
     <div class="lobby-box" id="lobbyRoleSelect">
       <div class="lobby-sec-label">1. Spiel leiten (Host)</div>
@@ -242,7 +259,8 @@
       <button class="btn-action secondary" onclick="cleanupNetwork();showScreen('menuScreen')">Hauptmenü</button>
     </div>
   </div>
-<div class="overlay win-theme" id="winScreen">
+
+  <div class="overlay win-theme" id="winScreen">
     <div class="stage-win">
       <svg class="side-tcu" viewBox="0 0 115 220">
         <defs>
@@ -343,7 +361,7 @@ const CABINET_THEMES={
   pink:{top:'#f472b6',left:'#ec4899',right:'#be185d',label:'P4 (Pink)',dot:'#ec4899'}
 };
 let gameMode='solo',soloLevel=1,isHost=true,mySlot=0,roomCode='',conns=[],hostConn=null;
-let lobbyPlayers=[],countdownTimer=null,countdownSec=0,inMatch=false;
+let lobbyPlayers=[],countdownTimer=null,countdownSec=0,inMatch=false,camX=360,camY=240,camZoom=1;
 let grid=[],powerups=[],bombs=[],flames=[],enemies=[],distributors=[],dockedUnits=[],dockAnim=null,players=[],gameOver=false,audioCtx=null,touchDir=null;
 function toIso(gx,gy,gz=0){return{x:ORIGIN_X+gx*30.5-gy*14.5,y:ORIGIN_Y+gx*10.5+gy*21.5-gz};}
 function drawIsoBox(gx,gy,w,d,h,topCol,leftCol,rightCol){
@@ -357,19 +375,6 @@ function drawIsoQuad(p0,p1,p2,p3,col,strokeCol=null){
   ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.closePath();ctx.fillStyle=col;ctx.fill();
   if(strokeCol){ctx.strokeStyle=strokeCol;ctx.lineWidth=0.8;ctx.stroke();}
 }
-function applyControlsLayout(){
-  const sw=localStorage.getItem('robaman_swap_ctrl')==='1';
-  const ca=document.getElementById('controlsArea'),bt=document.getElementById('btnSwapControls');
-  if(ca)ca.classList.toggle('swapped',sw);
-  if(bt)bt.classList.toggle('active',sw);
-}
-function toggleControlsLayout(){
-  const sw=localStorage.getItem('robaman_swap_ctrl')==='1';
-  localStorage.setItem('robaman_swap_ctrl',sw?'0':'1');
-  applyControlsLayout();
-}
-applyControlsLayout();
-
 function getTargetUnits(){return gameMode==='solo'?(soloLevel===1?4:(soloLevel===2?8:10)):4;}
 function getDockSlotPos(idx){
   if(idx<4)return{gx:15.85,gy:1.6+idx*1.35};
@@ -403,6 +408,30 @@ function drawDieCastingMachine(ac){
     drawIsoQuad(toIso(sp.gx-0.4,sp.gy-0.38,2.1),toIso(sp.gx+0.35,sp.gy-0.38,2.1),toIso(sp.gx+0.35,sp.gy+0.38,2.1),toIso(sp.gx-0.4,sp.gy+0.38,2.1),i<ac?'rgba(168,85,247,0.4)':'rgba(148,163,184,0.16)','#a855f7');
   }
 }
+function applyControlsLayout(){
+  const sw=localStorage.getItem('robaman_swap_ctrl')==='1';
+  const dp=localStorage.getItem('robaman_dpad_mode')==='1';
+  const ca=document.getElementById('controlsArea'),bt=document.getElementById('btnSwapControls');
+  const tp=document.getElementById('touchPad'),db=document.getElementById('dpadBox'),dt=document.getElementById('btnDpadToggle');
+  if(ca)ca.classList.toggle('swapped',sw);
+  if(bt)bt.classList.toggle('active',sw);
+  if(tp)tp.style.display=dp?'none':'block';
+  if(db)db.style.display=dp?'grid':'none';
+  if(dt)dt.classList.toggle('active',dp);
+  touchDir=null;
+}
+function toggleControlsLayout(){
+  const sw=localStorage.getItem('robaman_swap_ctrl')==='1';
+  localStorage.setItem('robaman_swap_ctrl',sw?'0':'1');
+  applyControlsLayout();
+}
+function toggleDpadMode(){
+  const dp=localStorage.getItem('robaman_dpad_mode')==='1';
+  localStorage.setItem('robaman_dpad_mode',dp?'0':'1');
+  applyControlsLayout();
+}
+applyControlsLayout();
+
 function drawMztCabinet(gx,gy,tk='white',me=false){
   const th=CABINET_THEMES[tk]||CABINET_THEMES.white,w=0.68,d=0.76,x=gx-w/2,y=gy-d/2,H=44;
   const ang=Math.atan2(10.5,30.5);
@@ -448,15 +477,11 @@ function drawRobamatUnit(gx,gy,off,sc=1,ut='5222',invuln=false){
   if(invuln&&Math.floor(Date.now()/70)%2===0)return;
   const is5222=ut==='5222',w=(is5222?0.74:0.56)*sc,d=(is5222?0.80:0.76)*sc,x=gx-w/2,y=gy-d/2,H=(is5222?33:41)*sc,wh=4.2*sc;
   drawIsoQuad(toIso(x-0.04,y-0.04,0),toIso(x+w+0.06,y-0.04,0),toIso(x+w+0.06,y+d+0.06,0),toIso(x-0.04,y+d+0.06,0),'rgba(0,0,0,0.28)');
-  drawPlasticWheel(x+0.12*sc,y+0.12*sc,sc);
-  drawPlasticWheel(x+w-0.12*sc,y+0.12*sc,sc);
-  drawPlasticWheel(x+0.12*sc,y+d-0.08*sc,sc);
-  drawPlasticWheel(x+w-0.12*sc,y+d-0.08*sc,sc);
+  drawPlasticWheel(x+0.12*sc,y+0.12*sc,sc);drawPlasticWheel(x+w-0.12*sc,y+0.12*sc,sc);
+  drawPlasticWheel(x+0.12*sc,y+d-0.08*sc,sc);drawPlasticWheel(x+w-0.12*sc,y+d-0.08*sc,sc);
   const p0=toIso(x,y,H),p1=toIso(x+w,y,H),p2=toIso(x+w,y+d,H),p3=toIso(x,y+d,H);
   const b1=toIso(x+w,y,wh),b2=toIso(x+w,y+d,wh),b3=toIso(x,y+d,wh);
-  drawIsoQuad(p3,p2,b2,b3,'#334155','#0f172a');
-  drawIsoQuad(p2,p1,b1,b2,'#1e293b','#0f172a');
-  drawIsoQuad(p0,p1,p2,p3,'#334155','#0f172a');
+  drawIsoQuad(p3,p2,b2,b3,'#334155','#0f172a');drawIsoQuad(p2,p1,b1,b2,'#1e293b','#0f172a');drawIsoQuad(p0,p1,p2,p3,'#334155','#0f172a');
   drawIsoQuad(toIso(x+0.05*sc,y+0.05*sc,H+0.3),toIso(x+w-0.05*sc,y+0.05*sc,H+0.3),toIso(x+w-0.05*sc,y+d-0.05*sc,H+0.3),toIso(x+0.05*sc,y+d-0.05*sc,H+0.3),'#ffffff','#0f172a');
   drawIsoQuad(toIso(x+0.045*sc,y+d+0.008,H-1.8*sc),toIso(x+w-0.045*sc,y+d+0.008,H-1.8*sc),toIso(x+w-0.045*sc,y+d+0.008,wh+1.6*sc),toIso(x+0.045*sc,y+d+0.008,wh+1.6*sc),'#ffffff','#0f172a');
   if(is5222){
@@ -551,6 +576,16 @@ touchPad.addEventListener('touchstart',e=>{e.preventDefault();unlockAudio();cons
 touchPad.addEventListener('touchmove',e=>{e.preventDefault();for(let i=0;i<e.changedTouches.length;i++){const t=e.changedTouches[i];if(t&&(activeTouchId===null||t.identifier===activeTouchId)){activeTouchId=t.identifier;const dx=t.clientX-anchorX,dy=t.clientY-anchorY,dist=Math.hypot(dx,dy);if(dist>=12){touchDir=getIsoSwipeDir(dx,dy);if(dist>40){anchorX=t.clientX-(dx/dist)*24;anchorY=t.clientY-(dy/dist)*24;}}}}},{passive:false});
 function endTouch(e){for(let i=0;i<e.changedTouches.length;i++){const t=e.changedTouches[i];if(t&&t.identifier===activeTouchId){activeTouchId=null;touchDir=null;touchPad.classList.remove('active');}}}
 touchPad.addEventListener('touchend',endTouch);touchPad.addEventListener('touchcancel',endTouch);
+
+function bindDpadBtn(id,dir){
+  const el=document.getElementById(id);
+  const press=e=>{e.preventDefault();unlockAudio();touchDir=dir;el.classList.add('pressed');};
+  const rel=e=>{e.preventDefault();if(touchDir&&touchDir.dr===dir.dr&&touchDir.dc===dir.dc)touchDir=null;el.classList.remove('pressed');};
+  el.addEventListener('touchstart',press,{passive:false});el.addEventListener('touchend',rel,{passive:false});el.addEventListener('touchcancel',rel,{passive:false});
+  el.addEventListener('mousedown',press);el.addEventListener('mouseup',rel);el.addEventListener('mouseleave',rel);
+}
+bindDpadBtn('dpUp',{dr:-1,dc:0});bindDpadBtn('dpDown',{dr:1,dc:0});bindDpadBtn('dpLeft',{dr:0,dc:-1});bindDpadBtn('dpRight',{dr:0,dc:1});
+
 document.getElementById('btnBomb').addEventListener('touchstart',e=>{e.preventDefault();unlockAudio();if(inMatch&&!gameOver)triggerLocalBomb();},{passive:false});
 document.getElementById('btnBomb').addEventListener('click',()=>{unlockAudio();if(inMatch&&!gameOver)triggerLocalBomb();});
 
@@ -574,10 +609,7 @@ function triggerStageClear(){
     desc.textContent='Hervorragend! 8 Kreise gekoppelt. Jetzt wartet die Giga-Casting-Linie (10 Kreise) mit 2511 + 10-fach-Verteilern!';
     mU.textContent='8 / 8';mN.textContent='10 Kreise (Lvl 3)';btn.textContent='Fortfahren (Level 3)';
   }
-  if(isHost){
-    btn.style.display='inline-block';
-    conns.forEach(c=>{if(c.open)c.send({type:'end',kind:'stage',lvl:soloLevel});});
-  }else btn.style.display='none';
+  if(isHost){btn.style.display='inline-block';conns.forEach(c=>{if(c.open)c.send({type:'end',kind:'stage',lvl:soloLevel});});}else btn.style.display='none';
   showScreen('stageClearScreen');
 }
 function triggerWin(){
@@ -703,18 +735,12 @@ function hasLineOfSight(r1,c1,r2,c2){
   if(c1===c2){const s=r1<r2?1:-1;for(let r=r1+s;r!==r2;r+=s)if(grid[r][c1]!==0||hasBombAt(r,c1))return false;return true;}
   return false;
 }
-function getNearestAlivePlayer(x,y){
-  let best=null,bestD=1e9;
-  players.forEach(p=>{if(p.alive){const d=Math.hypot(p.x-x,p.y-y);if(d<bestD){bestD=d;best=p;}}});
-  return best;
-}
+function getNearestAlivePlayer(x,y){let best=null,bestD=1e9;players.forEach(p=>{if(p.alive){const d=Math.hypot(p.x-x,p.y-y);if(d<bestD){bestD=d;best=p;}}});return best;}
 function getSightDirToPlayer(er,ec,ex,ey){
   const target=getNearestAlivePlayer(ex,ey);if(!target)return -1;
   const pr=Math.floor(target.y/TILE),pc=Math.floor(target.x/TILE);
   if(!hasLineOfSight(er,ec,pr,pc))return -1;
-  if(er===pr)return pc>ec?3:2;
-  if(ec===pc)return pr>er?1:0;
-  return -1;
+  if(er===pr)return pc>ec?3:2;if(ec===pc)return pr>er?1:0;return -1;
 }
 function stepGridEnemy(e,dt){
   if(e.invuln>0)e.invuln-=dt;
@@ -736,11 +762,8 @@ function stepGridEnemy(e,dt){
   if(canEnemyMove(e.x+d.vx*es,e.y+d.vy*es,e.radius)){e.x+=d.vx*es;e.y+=d.vy*es;}
   else{e.lastTileKey='';const open=[];for(let i=0;i<4;i++)if(isWalkable(er+md[i].dr,ec+md[i].dc))open.push(i);if(open.length)e.dir=open[Math.floor(Math.random()*open.length)];}
   if(e.type==='2511_dist'){
-    e.bombCooldown-=dt;
-    const target=getNearestAlivePlayer(e.x,e.y);
-    if(e.bombCooldown<=0&&target&&Math.hypot(target.x-e.x,target.y-e.y)<=TILE*2.8){
-      e.bombCooldown=190+Math.floor(Math.random()*110);placeEnemyBomb(er,ec);
-    }
+    e.bombCooldown-=dt;const target=getNearestAlivePlayer(e.x,e.y);
+    if(e.bombCooldown<=0&&target&&Math.hypot(target.x-e.x,target.y-e.y)<=TILE*2.8){e.bombCooldown=190+Math.floor(Math.random()*110);placeEnemyBomb(er,ec);}
   }
 }
 function movePlayersStep(dt){
@@ -794,26 +817,16 @@ function update(dt){
   for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];b.timer-=dt;if(b.flash>0)b.flash-=dt;const es=Math.floor((300-b.timer)/75);if(es>b.beeps&&b.beeps<3){b.beeps++;b.flash=14;broadcastSfx('beep',b.beeps);}if(b.timer<=0)explode(b);}
   for(let i=distributors.length-1;i>=0;i--){const distObj=distributors[i];distObj.timer-=dt;if(distObj.timer<=0){distributors.splice(i,1);detonateDistributor(distObj);if(enemies.length===0&&distributors.length===0){if(gameMode!=='pvp'&&soloLevel<3)triggerStageClear();else triggerWin();return;}}}
   for(let i=flames.length-1;i>=0;i--){flames[i].timer-=dt;if(flames[i].timer<=0)flames.splice(i,1);}
-  if(gameMode!=='pvp'){
-    enemies.forEach(e=>{stepGridEnemy(e,dt);players.forEach(p=>{if(p.alive&&!(p.invuln>0)&&Math.hypot(p.x-e.x,p.y-e.y)<p.radius+e.radius)p.alive=false;});});
-  }
+  if(gameMode!=='pvp'){enemies.forEach(e=>{stepGridEnemy(e,dt);players.forEach(p=>{if(p.alive&&!(p.invuln>0)&&Math.hypot(p.x-e.x,p.y-e.y)<p.radius+e.radius)p.alive=false;});});}
   for(let fi=0;fi<flames.length;fi++){
     const f=flames[fi];
     players.forEach(p=>{if(p.alive&&!(p.invuln>0)&&Math.floor(p.y/TILE)===f.r&&Math.floor(p.x/TILE)===f.c)p.alive=false;});
     if(gameMode!=='pvp'&&!f.enemyFlame){
       for(let i=enemies.length-1;i>=0;i--){
-        const en=enemies[i];
-        if(en.invuln>0)continue;
+        const en=enemies[i];if(en.invuln>0)continue;
         if(Math.floor(en.y/TILE)===f.r&&Math.floor(en.x/TILE)===f.c){
-          if(en.type==='2511_dist'){
-            en.type='2511';en.invuln=75;const dr=Math.floor(en.y/TILE),dc=Math.floor(en.x/TILE);
-            distributors.push({r:dr,c:dc,timer:300});
-            statusEl.textContent="10-fach-Verteiler abgetrennt – sprengt sich in 5s!";broadcastSfx('defeat');
-          }else{
-            const [def]=enemies.splice(i,1),sl=dockedUnits.length,dp=getDockSlotPos(sl),sx=def.x/TILE,sy=def.y/TILE;
-            dockAnim={x:sx,y:sy,step:0,ut:def.type,pts:[{x:14.7,y:sy},{x:14.7,y:dp.gy},{x:dp.gx,y:dp.gy}]};
-            statusEl.textContent="Schnittstelle verbunden – TCU fährt an die Anlage...";broadcastSfx('defeat');broadcastState(true);break;
-          }
+          if(en.type==='2511_dist'){en.type='2511';en.invuln=75;distributors.push({r:Math.floor(en.y/TILE),c:Math.floor(en.x/TILE),timer:300});statusEl.textContent="10-fach-Verteiler abgetrennt – sprengt sich in 5s!";broadcastSfx('defeat');}
+          else{const [def]=enemies.splice(i,1),sl=dockedUnits.length,dp=getDockSlotPos(sl),sx=def.x/TILE,sy=def.y/TILE;dockAnim={x:sx,y:sy,step:0,ut:def.type,pts:[{x:14.7,y:sy},{x:14.7,y:dp.gy},{x:dp.gx,y:dp.gy}]};statusEl.textContent="Schnittstelle verbunden – TCU fährt an die Anlage...";broadcastSfx('defeat');broadcastState(true);break;}
         }
       }
       if(dockAnim)break;
@@ -828,6 +841,12 @@ function drawSolidWall(c,r){const h=19;drawIsoBox(c,r,1,1,h,'#94a3b8','#475569',
 function drawWoodCrate(c,r){const x=c+0.08,y=r+0.08,s=0.84,h=14;drawIsoBox(x,y,s,s,h,'#e09f5a','#b97432','#8c5219');drawIsoBox(x+0.09,y+0.09,s-0.18,s-0.18,h+0.6,'#eab676','#c6823e','#9a5d22');const p0=toIso(x,y,h),p1=toIso(x+s,y,h),p2=toIso(x+s,y+s,h),p3=toIso(x,y+s,h),b1=toIso(x+s,y,0),b2=toIso(x+s,y+s,0),b3=toIso(x,y+s,0);ctx.strokeStyle='#4a2508';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.closePath();ctx.moveTo(p3.x,p3.y);ctx.lineTo(b3.x,b3.y);ctx.lineTo(b2.x,b2.y);ctx.lineTo(p2.x,p2.y);ctx.moveTo(p2.x,p2.y);ctx.lineTo(b2.x,b2.y);ctx.lineTo(b1.x,b1.y);ctx.lineTo(p1.x,p1.y);for(let i=1;i<=2;i++){const t0=toIso(x,y+(s/3)*i,h),t1=toIso(x+s,y+(s/3)*i,h);ctx.moveTo(t0.x,t0.y);ctx.lineTo(t1.x,t1.y);}ctx.moveTo(p3.x,p3.y);ctx.lineTo(b2.x,b2.y);ctx.moveTo(p2.x,p2.y);ctx.lineTo(b1.x,b1.y);ctx.stroke();}
 function draw(){
   ctx.clearRect(0,0,canvas.width,canvas.height);if(!grid.length)return;
+  const isMobile=window.innerWidth<680,targetZoom=isMobile?1.58:1;
+  camZoom+=(targetZoom-camZoom)*0.15;
+  const me=players[mySlot]||players[0];let tx=360,ty=240;
+  if(isMobile&&me){const mp=toIso(me.x/TILE,me.y/TILE,15),minX=canvas.width/(2*camZoom)-15,maxX=canvas.width-canvas.width/(2*camZoom)+35,minY=canvas.height/(2*camZoom)-10,maxY=canvas.height-canvas.height/(2*camZoom)+10;tx=Math.max(minX,Math.min(maxX,mp.x));ty=Math.max(minY,Math.min(maxY,mp.y));}
+  camX+=(tx-camX)*0.14;camY+=(ty-camY)*0.14;
+  ctx.save();ctx.translate(canvas.width/2,canvas.height/2);ctx.scale(camZoom,camZoom);ctx.translate(-camX,-camY);
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const p0=toIso(c,r),p1=toIso(c+1,r),p2=toIso(c+1,r+1),p3=toIso(c,r+1);ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.closePath();const ib=(r===1||r===ROWS-2||c===1||c===COLS-2);ctx.fillStyle=ib?'#3b4659':((r+c)%2===0?'#333d4f':'#2c3545');ctx.fill();ctx.strokeStyle=ib?'rgba(250,204,21,0.22)':'rgba(15,23,42,0.35)';ctx.stroke();}
   if(gameMode!=='pvp'){drawDieCastingMachine(dockedUnits.length);dockedUnits.forEach(u=>drawRobamatUnit(u.gx,u.gy,false,0.82,u.ut||'5222',false));}
   bombs.forEach(b=>{const p0=toIso(b.c+0.1,b.r+0.1),p1=toIso(b.c+0.9,b.r+0.1),p2=toIso(b.c+0.9,b.r+0.9),p3=toIso(b.c+0.1,b.r+0.9);ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.closePath();ctx.fillStyle=b.flash>0?(b.enemyBomb?'rgba(254,202,202,0.8)':'rgba(216,180,254,0.7)'):(b.enemyBomb?'rgba(239,68,68,0.42)':'rgba(147,51,234,0.36)');ctx.fill();});
@@ -847,6 +866,7 @@ function draw(){
     else if(it.type==='player')drawMztCabinet(it.obj.x/TILE,it.obj.y/TILE,it.obj.theme,it.obj.slot===mySlot);
   });
   if(dockAnim){ctx.strokeStyle='rgba(192,132,252,0.85)';ctx.lineWidth=2.5;ctx.setLineDash([4,4]);ctx.beginPath();const sp=toIso(dockAnim.x,dockAnim.y,2);ctx.moveTo(sp.x,sp.y);for(let s=dockAnim.step;s<dockAnim.pts.length;s++){const wp=toIso(dockAnim.pts[s].x,dockAnim.pts[s].y,2);ctx.lineTo(wp.x,wp.y);}ctx.stroke();ctx.setLineDash([]);drawRobamatUnit(dockAnim.x,dockAnim.y,false,0.86,dockAnim.ut||'5222',false);}
+  ctx.restore();
 }
 let lastTime=0;function loop(n=0){try{const dt=lastTime?Math.min(Math.max((n-lastTime)/16.667,0.1),2.5):1;lastTime=n;update(dt);draw();}catch(e){}requestAnimationFrame(loop);}
 showScreen('menuScreen');requestAnimationFrame(loop);
