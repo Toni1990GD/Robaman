@@ -199,12 +199,12 @@
 
   <div class="overlay show" id="menuScreen">
     <div style="margin-bottom:14px;display:flex;align-items:center;justify-content:center;">
-      <svg viewBox="0 0 380 54" width="320" height="46" aria-label="ROBAMAN">
+      <svg viewBox="0 0 390 54" width="330" height="46" aria-label="ROBAMAN">
         <g transform="skewX(-16) translate(16, 0)">
-          <text x="164" y="40" text-anchor="end" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="34" letter-spacing="1.5" fill="#0072b5">ROBA</text>
-          <path d="M170 40 L170 15 L196 15 C201 15 204 18 204 23 L204 40 L196 40 L196 23 C196 22 195 21 193 21 L188 21 L188 40 L180 40 L180 21 L178 21 L178 40 Z" fill="#0072b5"/>
-          <path d="M196 21 L204 21 L204 40 L196 40 Z" fill="#d91e36"/>
-          <text x="208" y="40" text-anchor="start" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="34" letter-spacing="1.5" fill="#0072b5">AN</text>
+          <text x="163" y="40" text-anchor="end" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="34" letter-spacing="1.5" fill="#0072b5">ROBA</text>
+          <path d="M168 40 L168 25 C168 18 172 15 180 15 L196 15 C204 15 208 18 208 25 L208 40 L199 40 L199 25 C199 22 198 21 195 21 L181 21 C178 21 177 22 177 25 L177 40 Z" fill="#0072b5"/>
+          <rect x="184.5" y="28.5" width="7" height="11" rx="0.8" fill="#d91e36"/>
+          <text x="213" y="40" text-anchor="start" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="34" letter-spacing="1.5" fill="#0072b5">AN</text>
         </g>
       </svg>
     </div>
@@ -255,7 +255,7 @@
     <h1>🏆 DAUERZYKLUS TOP 10</h1>
     <div class="hs-box">
       <table class="hs-table">
-        <thead><tr><th>#</th><th>Kürzel</th><th>Punkte</th><th>TCUs</th></tr></thead>
+        <thead><tr><th>#</th><th style="width:26px;"></th><th>Kürzel</th><th>Punkte</th><th>TCUs</th></tr></thead>
         <tbody id="hsTableBody"><tr><td colspan="4">Lade Bestenliste...</td></tr></tbody>
       </table>
     </div>
@@ -352,7 +352,7 @@ const CABINET_THEMES={
 let gameMode='solo',soloLevel=1,isHost=true,mySlot=0,roomCode='',conns=[],hostConn=null;
 let lobbyPlayers=[],countdownTimer=null,countdownSec=0,inMatch=false,camX=360,camY=240,camZoom=1;
 let grid=[],powerups=[],bombs=[],flames=[],enemies=[],distributors=[],dockedUnits=[],dockAnim=null,players=[],gameOver=false,endDelayTimer=0,pendingEnd=null,audioCtx=null,touchDir=null;
-let endlessScore=0,endlessTcus=0,endlessWaveIdx=0,crateDropTimer=0,faultDropTimer=0,pendingDrops=[],scoreSubmitted=false;
+let endlessScore=0,endlessCrates=0,endlessTcus=0,endlessWaveIdx=0,crateDropTimer=0,faultDropTimer=0,pendingDrops=[],scoreSubmitted=false;
 const WAVE_SIZES=[4,4,5,6];
 function toIso(gx,gy,gz=0){return{x:ORIGIN_X+gx*30.5-gy*14.5,y:ORIGIN_Y+gx*10.5+gy*21.5-gz};}
 function drawIsoBox(gx,gy,w,d,h,topCol,leftCol,rightCol){
@@ -469,8 +469,13 @@ function initHighscoreSync(){
 }
 function renderHighscoreTable(){
   const tb=document.getElementById('hsTableBody');if(!tb)return;
-  if(!globalHighscores.length){tb.innerHTML='<tr><td colspan="4" style="color:#94a3b8;">Noch keine Einträge vorhanden.</td></tr>';return;}
-  tb.innerHTML=globalHighscores.map((e,i)=>`<tr><td>${i+1}</td><td><strong>${e.name||'RBM'}</strong></td><td>${e.score}</td><td>${e.tcus}</td></tr>`).join('');
+  if(!globalHighscores.length){tb.innerHTML='<tr><td colspan="5" style="color:#94a3b8;">Noch keine Einträge vorhanden.</td></tr>';return;}
+  const maxCrates=Math.max(0,...globalHighscores.map(e=>e.crates||0));
+  const crateSvg=`<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:middle;" title="Meiste zerstörte Kisten (${maxCrates})"><polygon points="12,2 22,7 12,12 2,7" fill="#e09f5a" stroke="#4a2508" stroke-width="1.2"/><polygon points="2,7 12,12 12,22 2,17" fill="#b97432" stroke="#4a2508" stroke-width="1.2"/><polygon points="22,7 12,12 12,22 22,17" fill="#8c5219" stroke="#4a2508" stroke-width="1.2"/><line x1="2" y1="7" x2="12" y2="22" stroke="#4a2508" stroke-width="1"/><line x1="22" y1="7" x2="12" y2="22" stroke="#4a2508" stroke-width="1"/></svg>`;
+  tb.innerHTML=globalHighscores.map((e,i)=>{
+    const badge=(maxCrates>0&&(e.crates||0)===maxCrates)?crateSvg:'';
+    return`<tr><td>${i+1}</td><td>${badge}</td><td><strong>${e.name||'RBM'}</strong></td><td>${e.score}</td><td>${e.tcus}</td></tr>`;
+  }).join('');
 }
 function openHighscoreModal(){unlockAudio();initHighscoreSync();renderHighscoreTable();showScreen('highscoreScreen');}
 function submitHighscore(){
@@ -478,7 +483,7 @@ function submitHighscore(){
   const raw=(document.getElementById('hsInitialsInput').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
   const name=raw.length>0?raw:'RBM';
   scoreSubmitted=true;
-  globalHighscores.push({name:name,score:endlessScore,tcus:endlessTcus,ts:Date.now()});
+  globalHighscores.push({name:name,score:endlessScore,tcus:endlessTcus,crates:endlessCrates,ts:Date.now()});
   globalHighscores.sort((a,b)=>b.score-a.score||b.tcus-a.tcus);
   globalHighscores=globalHighscores.slice(0,10);
   localStorage.setItem('robaman_hs_cache',JSON.stringify(globalHighscores));
@@ -678,7 +683,7 @@ function handleEndPacket(d){if(d.kind==='win')triggerWin();else if(d.kind==='sta
 
 function startMatchAsHost(){
   clearInterval(countdownTimer);countdownTimer=null;grid=[];powerups=[];bombs=[];flames=[];enemies=[];distributors=[];dockedUnits=[];dockAnim=null;players=[];gameOver=false;endDelayTimer=0;pendingEnd=null;inMatch=true;touchDir=null;stateSeq=0;
-  endlessScore=0;endlessSpeedSteps=0;endlessTcus=0;endlessWaveIdx=0;crateDropTimer=480;faultDropTimer=900;pendingDrops=[];showScreen(null);
+ endlessScore=0;endlessCrates=0;endlessSpeedSteps=0;endlessTcus=0;endlessWaveIdx=0;crateDropTimer=480;faultDropTimer=900;pendingDrops=[];showScreen(null);
   const lvlNames={1:'Level 1: Kompaktzelle (4x 5222)',2:'Level 2: Groß-Druckguss (4x 5222 + 4x 2511)',3:'Level 3: Giga-Casting (10 Kreise + 10-fach-Verteiler)'};
   statusEl.textContent=gameMode==='endless'?'Dauerzyklus – Punkte: 0 | TCUs: 0':(gameMode==='pvp'?"PvP-Arena: Schalte alle anderen Schränke aus!":(gameMode==='coop'?'Coop ':'')+lvlNames[soloLevel]);
   let openSpots=[];
@@ -730,7 +735,7 @@ function explode(b){
       const o=bombs.find(x=>!x.exploded&&x.r===nr&&x.c===nc);if(o)explode(o);
       if(!isEn&&grid[nr][nc]===2){
         grid[nr][nc]=0;
-        if(gameMode==='endless'){addEndlessScore(10);if(Math.random()<0.30&&!powerups.some(p=>p.r===nr&&p.c===nc))powerups.push({r:nr,c:nc,type:Math.random()<0.5?'bomb':'range'});}
+        if(gameMode==='endless'){endlessCrates++;addEndlessScore(10);if(Math.random()<0.30&&!powerups.some(p=>p.r===nr&&p.c===nc))powerups.push({r:nr,c:nc,type:Math.random()<0.5?'bomb':'range'});}
         break;
       }
     }
