@@ -842,7 +842,7 @@ function update(dt){
     if(crateDropTimer<=0){
       crateDropTimer=480;
       let cc=0;for(let r=1;r<ROWS-1;r++)for(let c=1;c<COLS-1;c++)if(grid[r][c]===2)cc++;
-      if(cc<15)scheduleCrateDrops(Math.min(2,29-cc));else if(cc<30)scheduleCrateDrops(Math.min(1,40-cc));
+      if(cc<15)scheduleCrateDrops(Math.min(4,29-cc));else if(cc<30)scheduleCrateDrops(Math.min(2,40-cc));
     }
     if(endlessScore>=1000){faultDropTimer-=dt;if(faultDropTimer<=0){faultDropTimer=900;scheduleFaultBombDrop();}}
     for(let i=pendingDrops.length-1;i>=0;i--){
