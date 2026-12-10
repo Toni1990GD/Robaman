@@ -919,7 +919,7 @@ function draw(){
     const targetH=Math.round(720*(rect.height/rect.width));
     if(Math.abs(canvas.height-targetH)>2)canvas.height=targetH;
   }
-  const isMobile=window.innerWidth<680,targetZoom=isMobile?1.58:1;
+  const isMobile=window.innerWidth<680,targetZoom=isMobile?1.81:1.04;
   camZoom+=(targetZoom-camZoom)*0.15;
   const me=players[mySlot]||players[0];let tx=360,ty=240;
   if(isMobile&&me){const mp=toIso(me.x/TILE,me.y/TILE,15),minX=canvas.width/(2*camZoom)-15,maxX=canvas.width-canvas.width/(2*camZoom)+35,minY=canvas.height/(2*camZoom)-10,maxY=canvas.height-canvas.height/(2*camZoom)+10;tx=Math.max(minX,Math.min(maxX,mp.x));ty=Math.max(minY,Math.min(maxY,mp.y));}
