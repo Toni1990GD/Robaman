@@ -64,7 +64,7 @@
     .controls-area.swapped { flex-direction: row-reverse; }
     .controls-area.swapped .btn-bomb { margin-right: 0; margin-left: 6px; }
     .game-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 720px; flex: 1; min-height: 0; }
-    canvas { border: 2px solid #334155; background: #181e29; width: 100%; height: 100%; max-height: 64dvh; object-fit: contain; border-radius: 10px; touch-action: none; }
+    canvas { border: 2px solid #334155; background: #181e29; width: 100%; height: 100%; border-radius: 10px; touch-action: none; }
     .overlay { position: fixed; inset: 0; background: rgba(10, 15, 26, 0.97); display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px 14px; overflow-y: auto; z-index: 50; touch-action: auto; }
     .overlay.show { display: flex; }
     .overlay.win-theme { background: radial-gradient(circle at center, #1b2436 0%, #0f1522 72%, #090d16 100%); color: #f8fafc; }
@@ -354,6 +354,27 @@ let lobbyPlayers=[],countdownTimer=null,countdownSec=0,inMatch=false,camX=360,ca
 let grid=[],powerups=[],bombs=[],flames=[],enemies=[],distributors=[],dockedUnits=[],dockAnim=null,players=[],gameOver=false,endDelayTimer=0,pendingEnd=null,audioCtx=null,touchDir=null;
 let endlessScore=0,endlessCrates=0,endlessTcus=0,endlessWaveIdx=0,crateDropTimer=0,faultDropTimer=0,pendingDrops=[],scoreSubmitted=false;
 const WAVE_SIZES=[4,4,5,6];
+const floorCache=document.createElement('canvas');floorCache.width=820;floorCache.height=560;
+let floorCached=false;
+function buildFloorCache(){
+  const fctx=floorCache.getContext('2d');fctx.clearRect(0,0,820,560);
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const p0=toIso(c,r),p1=toIso(c+1,r),p2=toIso(c+1,r+1),p3=toIso(c,r+1);
+    fctx.beginPath();fctx.moveTo(p0.x,p0.y);fctx.lineTo(p1.x,p1.y);fctx.lineTo(p2.x,p2.y);fctx.lineTo(p3.x,p3.y);fctx.closePath();
+    const ib=(r===1||r===ROWS-2||c===1||c===COLS-2);
+    fctx.fillStyle=ib?'#3b4659':((r+c)%2===0?'#333d4f':'#2c3545');fctx.fill();
+    fctx.strokeStyle=ib?'rgba(250,204,21,0.22)':'rgba(15,23,42,0.35)';fctx.stroke();
+  }
+  floorCached=true;
+}
+function syncCanvasResolution(){
+  const rect=canvas.getBoundingClientRect();
+  if(rect.width>0&&rect.height>0){
+    const targetH=Math.round(720*(rect.height/rect.width));
+    if(Math.abs(canvas.height-targetH)>2)canvas.height=targetH;
+  }
+}
+window.addEventListener('resize',syncCanvasResolution);
 function toIso(gx,gy,gz=0){return{x:ORIGIN_X+gx*30.5-gy*14.5,y:ORIGIN_Y+gx*10.5+gy*21.5-gz};}
 function drawIsoBox(gx,gy,w,d,h,topCol,leftCol,rightCol){
   const p0=toIso(gx,gy,h),p1=toIso(gx+w,gy,h),p2=toIso(gx+w,gy+d,h),p3=toIso(gx,gy+d,h);
@@ -683,7 +704,7 @@ function handleEndPacket(d){if(d.kind==='win')triggerWin();else if(d.kind==='sta
 
 function startMatchAsHost(){
   clearInterval(countdownTimer);countdownTimer=null;grid=[];powerups=[];bombs=[];flames=[];enemies=[];distributors=[];dockedUnits=[];dockAnim=null;players=[];gameOver=false;endDelayTimer=0;pendingEnd=null;inMatch=true;touchDir=null;stateSeq=0;
- endlessScore=0;endlessCrates=0;endlessSpeedSteps=0;endlessTcus=0;endlessWaveIdx=0;crateDropTimer=480;faultDropTimer=900;pendingDrops=[];showScreen(null);
+ endlessScore=0;endlessCrates=0;endlessSpeedSteps=0;endlessTcus=0;endlessWaveIdx=0;crateDropTimer=480;faultDropTimer=900;pendingDrops=[];showScreen(null);syncCanvasResolution();
   const lvlNames={1:'Level 1: Kompaktzelle (4x 5222)',2:'Level 2: Groß-Druckguss (4x 5222 + 4x 2511)',3:'Level 3: Giga-Casting (10 Kreise + 10-fach-Verteiler)'};
   statusEl.textContent=gameMode==='endless'?'Dauerzyklus – Punkte: 0 | TCUs: 0':(gameMode==='pvp'?"PvP-Arena: Schalte alle anderen Schränke aus!":(gameMode==='coop'?'Coop ':'')+lvlNames[soloLevel]);
   let openSpots=[];
@@ -912,20 +933,29 @@ function drawDropMarkers(){
     ctx.restore();
   });
 }
+function drawDropMarkers(now){
+  const pulse=0.45+0.4*Math.sin(now*0.018);
+  pendingDrops.forEach(dr=>{
+    const isFault=dr.kind==='fault';
+    const p0=toIso(dr.c+0.08,dr.r+0.08,1),p1=toIso(dr.c+0.92,dr.r+0.08,1),p2=toIso(dr.c+0.92,dr.r+0.92,1),p3=toIso(dr.c+0.08,dr.r+0.92,1);
+    ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.closePath();
+    ctx.fillStyle=isFault?`rgba(239,68,68,${0.25+pulse*0.35})`:`rgba(250,204,21,${0.2+pulse*0.25})`;ctx.fill();
+    ctx.lineWidth=2;ctx.strokeStyle=isFault?'#ef4444':'#facc15';ctx.stroke();
+    ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p2.x,p2.y);ctx.moveTo(p1.x,p1.y);ctx.lineTo(p3.x,p3.y);ctx.stroke();
+  });
+}
 function draw(){
-  ctx.clearRect(0,0,canvas.width,canvas.height);if(!grid.length)return;
-    const rect=canvas.getBoundingClientRect();
-  if(rect.width>0&&rect.height>0){
-    const targetH=Math.round(720*(rect.height/rect.width));
-    if(Math.abs(canvas.height-targetH)>2)canvas.height=targetH;
-  }
+  if(!grid.length)return;
+  if(!floorCached)buildFloorCache();
+  const now=Date.now();
+  ctx.clearRect(0,0,canvas.width,canvas.height);
   const isMobile=window.innerWidth<680,targetZoom=isMobile?1.81:1.04;
   camZoom+=(targetZoom-camZoom)*0.15;
   const me=players[mySlot]||players[0];let tx=360,ty=240;
-  if(isMobile&&me){const mp=toIso(me.x/TILE,me.y/TILE,15),minX=canvas.width/(2*camZoom)-15,maxX=canvas.width-canvas.width/(2*camZoom)+35,minY=canvas.height/(2*camZoom)-10,maxY=canvas.height-canvas.height/(2*camZoom)+10;tx=Math.max(minX,Math.min(maxX,mp.x));ty=Math.max(minY,Math.min(maxY,mp.y));}
+  if(isMobile&&me){const mp=toIso(me.x/TILE,me.y/TILE,15),minX=canvas.width/(2*camZoom)-35,maxX=canvas.width-canvas.width/(2*camZoom)+55,minY=canvas.height/(2*camZoom)-75,maxY=canvas.height-canvas.height/(2*camZoom)+75;tx=Math.max(minX,Math.min(maxX,mp.x));ty=Math.max(minY,Math.min(maxY,mp.y));}
   camX+=(tx-camX)*0.14;camY+=(ty-camY)*0.14;
   ctx.save();ctx.translate(canvas.width/2,canvas.height/2);ctx.scale(camZoom,camZoom);ctx.translate(-camX,-camY);
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const p0=toIso(c,r),p1=toIso(c+1,r),p2=toIso(c+1,r+1),p3=toIso(c,r+1);ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.closePath();const ib=(r===1||r===ROWS-2||c===1||c===COLS-2);ctx.fillStyle=ib?'#3b4659':((r+c)%2===0?'#333d4f':'#2c3545');ctx.fill();ctx.strokeStyle=ib?'rgba(250,204,21,0.22)':'rgba(15,23,42,0.35)';ctx.stroke();}
+  ctx.drawImage(floorCache,0,0);
   if(gameMode!=='pvp'){drawDieCastingMachine(gameMode==='endless'?Math.min(10,endlessTcus):dockedUnits.length);dockedUnits.forEach(u=>drawRobamatUnit(u.gx,u.gy,false,0.82,u.ut||'5222',false));}
   bombs.forEach(b=>{const p0=toIso(b.c+0.1,b.r+0.1),p1=toIso(b.c+0.9,b.r+0.1),p2=toIso(b.c+0.9,b.r+0.9),p3=toIso(b.c+0.1,b.r+0.9);ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.closePath();ctx.fillStyle=b.flash>0?(b.enemyBomb?'rgba(254,202,202,0.8)':'rgba(216,180,254,0.7)'):(b.enemyBomb?'rgba(239,68,68,0.42)':'rgba(147,51,234,0.36)');ctx.fill();});
   let items=new Array();
@@ -943,8 +973,8 @@ function draw(){
     else if(it.type==='enemy')drawRobamatUnit(it.obj.x/TILE,it.obj.y/TILE,true,1,it.obj.type,it.obj.invuln>0);
     else if(it.type==='player')drawMztCabinet(it.obj.x/TILE,it.obj.y/TILE,it.obj.theme,it.obj.slot===mySlot);
   });
-  if(dockAnim){ctx.strokeStyle='rgba(192,132,252,0.85)';ctx.lineWidth=2.5;ctx.setLineDash([4,4]);ctx.beginPath();const sp=toIso(dockAnim.x,dockAnim.y,2);ctx.moveTo(sp.x,sp.y);for(let s=dockAnim.step;s<dockAnim.pts.length;s++){const wp=toIso(dockAnim.pts[s].x,dockAnim.pts[s].y,2);ctx.lineTo(wp.x,wp.y);}ctx.stroke();ctx.setLineDash([]);drawRobamatUnit(dockAnim.x,dockAnim.y,false,0.86,dockAnim.ut||'5222',false);}
-  if(pendingDrops.length)drawDropMarkers();
+  if(dockAnim){ctx.strokeStyle='rgba(192,132,252,0.85)';ctx.lineWidth=2.5;ctx.beginPath();const sp=toIso(dockAnim.x,dockAnim.y,2);ctx.moveTo(sp.x,sp.y);for(let s=dockAnim.step;s<dockAnim.pts.length;s++){const wp=toIso(dockAnim.pts[s].x,dockAnim.pts[s].y,2);ctx.lineTo(wp.x,wp.y);}ctx.stroke();drawRobamatUnit(dockAnim.x,dockAnim.y,false,0.86,dockAnim.ut||'5222',false);}
+  if(pendingDrops.length)drawDropMarkers(now);
   ctx.restore();
   if(endDelayTimer>0){ctx.fillStyle=`rgba(239,68,68,${0.12+0.12*Math.sin(endDelayTimer*0.35)})`;ctx.fillRect(0,0,canvas.width,canvas.height);}
 }
